@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EvalSpec 评测工作台</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --panel:#fff; --line:#e6e8ee; --line-2:#eef0f4;
+    --text:#171b22; --sub:#6b7280; --faint:#9aa1ae;
+    --accent:#4b58e0; --accent-soft:#eef0ff; --accent-line:#c9cdfa;
+    --ok:#14805a; --ok-soft:#e7f6ef;
+    --bad:#c0392b; --bad-soft:#fdecea;
+    --warn:#a06516; --warn-soft:#fdf3e2;
+    --radius:12px;
+    --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px -12px rgba(16,24,40,.12);
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;cursor:pointer}
+  h1,h2,h3{margin:0}
+  code{font:12px/1.5 "Cascadia Mono",Consolas,Menlo,monospace;background:#f2f3f7;
+    padding:1px 5px;border-radius:4px;color:#3b4150}
+
+  /* ---------- 顶栏 ---------- */
+  .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;
+    padding:12px 22px;background:rgba(255,255,255,.86);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:10px}
+  .logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(160deg,#5b67e8,#3f4bd4);
+    color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;
+    box-shadow:0 4px 10px -4px rgba(75,88,224,.7)}
+  .brand b{display:block;font-size:14.5px;font-weight:650;letter-spacing:.2px}
+  .brand small{display:block;font-size:11.5px;color:var(--faint);margin-top:-1px}
+  .grow{flex:1}
+  .top-actions{display:flex;align-items:center;gap:8px}
+
+  .btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;
+    border:1px solid var(--line);background:#fff;border-radius:9px;font-size:13px;
+    transition:.15s border-color,.15s background,.15s box-shadow}
+  .btn:hover{border-color:#d3d7e0;background:#fcfcfd}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;
+    box-shadow:0 6px 14px -8px rgba(75,88,224,.9)}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .btn.ghost{background:transparent;border-color:transparent;color:var(--sub)}
+  .btn.ghost:hover{background:#eef0f4;color:var(--text)}
+  .btn.sm{height:28px;padding:0 10px;font-size:12px;border-radius:7px}
+  .btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+
+  .status{display:flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:99px;
+    font-size:12px;border:1px solid var(--line);background:#fff;color:var(--sub)}
+  .dot{width:6px;height:6px;border-radius:99px;background:var(--faint)}
+  .status.ok .dot{background:var(--ok)} .status.ok{color:var(--ok);border-color:#cfe9dd;background:var(--ok-soft)}
+  .status.bad .dot{background:var(--warn)} .status.bad{color:var(--warn);border-color:#f0dfc2;background:var(--warn-soft)}
+
+  /* ---------- 布局 ---------- */
+  .wrap{display:grid;grid-template-columns:392px minmax(0,1fr);gap:18px;
+    padding:18px 22px 40px;align-items:start;max-width:1560px;margin:0 auto}
+  @media(max-width:1080px){.wrap{grid-template-columns:1fr;padding:14px}}
+  .side{position:sticky;top:74px;display:flex;flex-direction:column;gap:14px}
+  @media(max-width:1080px){.side{position:static}}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;box-shadow:var(--shadow)}
+  .card-head{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+  .step{width:21px;height:21px;border-radius:7px;background:var(--accent-soft);color:var(--accent);
+    font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+  .card-head h2{font-size:13.5px;font-weight:650}
+  .card-head .aside{margin-left:auto;font-size:11.5px;color:var(--faint)}
+
+  textarea,input[type=text],input[type=password],select{
+    width:100%;border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:inherit;
+    color:var(--text);background:#fbfbfd;outline:none;transition:.15s}
+  textarea{resize:vertical;line-height:1.65}
+  textarea:focus,input:focus,select:focus{border-color:var(--accent-line);background:#fff;
+    box-shadow:0 0 0 3px rgba(75,88,224,.08)}
+  ::placeholder{color:#aab0bb}
+
+  .hint{font-size:11.8px;color:var(--faint);line-height:1.55;margin-top:8px}
+  .hint.warn{color:var(--warn);background:var(--warn-soft);border:1px solid #f2e3c9;
+    padding:8px 10px;border-radius:8px;margin-top:10px}
+  .hint.line{display:flex;gap:8px;align-items:center;margin-top:8px}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+  .chip{font-size:12px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;
+    background:#fbfbfd;color:var(--sub);user-select:none;transition:.14s;cursor:pointer}
+  .chip:hover{border-color:#d3d7e0}
+  .chip.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent);font-weight:600}
+  .chip[title]{cursor:pointer}
+
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px}
+  .seg button{padding:8px 9px;text-align:left;border:1px solid var(--line);border-radius:9px;
+    background:#fbfbfd;font-size:12.5px;line-height:1.35;transition:.14s}
+  .seg button small{display:block;color:var(--faint);font-size:11px;font-weight:400;margin-top:2px}
+  .seg button.on{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent)}
+  .seg button.on small{color:#7b84d8}
+
+  .row{display:flex;gap:8px;align-items:center}
+  .row .grow{flex:1}
+
+  details.paste{margin-top:9px}
+  details.paste summary{font-size:12px;color:var(--sub);cursor:pointer;list-style:none;
+    display:flex;align-items:center;gap:5px}
+  details.paste summary::-webkit-details-marker{display:none}
+  details.paste summary:before{content:"+";display:inline-flex;width:14px;height:14px;
+    align-items:center;justify-content:center;border:1px solid var(--line);border-radius:4px;
+    font-size:11px;color:var(--sub)}
+  details.paste[open] summary:before{content:"–"}
+
+  /* ---------- 结果区 ---------- */
+  .content{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .overview{display:grid;grid-template-columns:184px minmax(0,1fr);gap:18px;align-items:center}
+  @media(max-width:680px){.overview{grid-template-columns:1fr}}
+  .ring{position:relative;width:164px;height:164px;justify-self:center}
+  .ring svg{transform:rotate(-90deg);width:164px;height:164px}
+  .ring circle{fill:none;stroke-width:11;stroke-linecap:round}
+  .ring .bg{stroke:#eef0f4}
+  .ring .fg{stroke:var(--accent);stroke-dasharray:326.7;stroke-dashoffset:326.7;
+    transition:stroke-dashoffset .6s ease,stroke .3s}
+  .ring-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:1px}
+  .ring-mid b{font-size:34px;font-weight:700;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+  .ring-mid span{font-size:11.5px;color:var(--faint)}
+  .kv{display:flex;flex-wrap:wrap;gap:8px}
+  .kv .item{flex:1 1 108px;border:1px solid var(--line-2);border-radius:9px;padding:8px 11px;background:#fcfcfd}
+  .kv .item em{display:block;font-style:normal;font-size:11.5px;color:var(--faint)}
+  .kv .item b{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums}
+  .bars{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+  .bar-row{display:grid;grid-template-columns:76px minmax(0,1fr) 78px;gap:9px;align-items:center;font-size:12px}
+  .bar-row span:first-child{color:var(--sub)}
+  .bar-track{display:block;height:7px;border-radius:99px;background:#eef0f4;overflow:hidden}
+  .bar-fill{display:block;height:100%;min-width:0;border-radius:99px;background:var(--accent);transition:width .5s}
+  .bar-row b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;color:var(--sub);white-space:nowrap}
+  .empty-run{color:var(--faint);font-size:12.5px;text-align:center;padding:6px 0}
+
+  .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .tabs{display:flex;gap:4px;background:#eceef3;padding:3px;border-radius:9px}
+  .tabs button{border:0;background:transparent;padding:5px 11px;border-radius:7px;font-size:12.5px;color:var(--sub)}
+  .tabs button.on{background:#fff;color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(16,24,40,.08)}
+  .tabs button i{font-style:normal;color:var(--faint);margin-left:4px;font-size:11px}
+  .search{position:relative;margin-left:auto;width:210px}
+  .search input{height:32px;padding-left:28px;font-size:12.5px}
+  .search:before{content:"⌕";position:absolute;left:10px;top:5px;color:var(--faint);font-size:14px}
+
+  .case{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);overflow:hidden}
+  .case.off{opacity:.62}
+  .case-head{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line-2);
+    background:#fcfcfd}
+  .case-head .num{font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums;width:20px}
+  .case-head input.title{flex:1;min-width:90px;border:1px solid transparent;background:transparent;
+    font-weight:600;padding:4px 7px;font-size:13.5px}
+  .case-head input.title:hover{border-color:var(--line);background:#fff}
+  .case-head select{width:auto;padding:4px 8px;font-size:12px;background:#fff}
+  .chk{display:flex;align-items:center}
+  .chk input{width:15px;height:15px;accent-color:var(--accent);cursor:pointer}
+  .state{font-size:11.5px;padding:2px 9px;border-radius:99px;white-space:nowrap;background:#f1f2f5;color:var(--sub)}
+  .state.pass{background:var(--ok-soft);color:var(--ok)}
+  .state.fail{background:var(--bad-soft);color:var(--bad)}
+  .state.none{background:var(--warn-soft);color:var(--warn)}
+  .icon{border:0;background:transparent;color:var(--faint);font-size:12px;padding:4px 6px;border-radius:6px}
+  .icon:hover{background:var(--bad-soft);color:var(--bad)}
+
+  .case-grid{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;gap:10px;padding:13px 14px}
+  .case-grid .fld{min-width:0}
+  .case-grid .fld.wide{grid-column:1/-1}
+  @media(max-width:900px){.case-grid{grid-template-columns:1fr 1fr}}
+  @media(max-width:620px){.case-grid{grid-template-columns:1fr}}
+  .fld label{display:flex;align-items:baseline;gap:6px;font-size:11.5px;color:var(--sub);margin-bottom:4px}
+  .fld label .tip{color:#b6bcc7;font-size:10.5px}
+  .fld input,.fld textarea,.fld select{background:#fff;font-size:13px}
+
+  .res-slot{padding:0 14px}
+  .res-slot:not(:empty){padding-bottom:13px}
+  .res{border-top:1px dashed var(--line);padding-top:11px;margin-top:2px;font-size:12.5px}
+  .res-top{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;color:var(--faint);font-size:11.5px}
+  .res-why{color:var(--bad)}
+  .res.ok .res-why{color:var(--ok)}
+  .res pre{margin:7px 0 0;background:#f7f8fa;border:1px solid var(--line-2);border-radius:8px;
+    padding:9px 11px;white-space:pre-wrap;word-break:break-word;max-height:190px;overflow:auto;
+    font:12px/1.6 "Cascadia Mono",Consolas,Menlo,monospace;color:#31374a}
+  .checks{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:3px}
+  .checks li{display:flex;gap:7px;align-items:flex-start;color:var(--sub);font-size:12px}
+  .checks li:before{content:"";width:12px;height:12px;border-radius:99px;margin-top:4px;flex:none;
+    background:#e3e6ec}
+  .checks li.ok:before{background:var(--ok)}
+  .checks li.no:before{background:var(--bad)}
+  .checks li.no{color:var(--bad)}
+  .checks li em{font-style:normal;color:var(--faint);font-size:11px;margin-left:4px}
+
+  .empty{background:var(--panel);border:1px dashed #d9dde6;border-radius:var(--radius);
+    padding:34px 22px;text-align:center;color:var(--sub)}
+  .empty h3{font-size:14.5px;margin-bottom:6px;color:var(--text)}
+  .empty p{font-size:12.5px;color:var(--sub);margin:6px 0}
+  .empty ol{text-align:left;max-width:420px;margin:14px auto 0;padding-left:18px;
+    font-size:12.5px;color:var(--sub);line-height:2}
+  .empty b{color:var(--text);font-weight:600}
+
+  /* ---------- 抽屉 ---------- */
+  .scrim{position:fixed;inset:0;background:rgba(20,24,33,.28);opacity:0;pointer-events:none;
+    transition:.2s;z-index:40}
+  .scrim.on{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:420px;max-width:92vw;background:#fff;
+    border-left:1px solid var(--line);box-shadow:-20px 0 40px -30px rgba(16,24,40,.5);
+    transform:translateX(102%);transition:transform .24s ease;z-index:41;display:flex;flex-direction:column}
+  .drawer.on{transform:none}
+  .drawer-head{display:flex;align-items:center;padding:15px 18px;border-bottom:1px solid var(--line)}
+  .drawer-head h2{font-size:14px;font-weight:650}
+  .drawer-head .icon{margin-left:auto;font-size:16px}
+  .drawer-body{padding:16px 18px;overflow:auto}
+  .field{margin-bottom:13px}
+  .field label{display:block;font-size:12px;color:var(--sub);margin-bottom:5px}
+  .field .hint{margin-top:5px}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);background:#1b1f26;
+    color:#fff;padding:9px 15px;border-radius:9px;font-size:12.5px;opacity:0;pointer-events:none;
+    transition:.2s;z-index:60;max-width:76vw;box-shadow:0 12px 30px -14px rgba(0,0,0,.6)}
+  .toast.on{opacity:.95;transform:translate(-50%,0)}
+  .toast.bad{background:#a8342b}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <span class="logo">E</span>
+    <div>
+      <b>EvalSpec 评测工作台</b>
+      <small>写需求，生成评测集，跑出准确率</small>
+    </div>
+  </div>
+  <span class="grow"></span>
+  <div class="top-actions">
+    <button class="status" id="modelBtn" title="点这里填写模型密钥">
+      <span class="dot"></span><span id="modelText">检查中</span>
+    </button>
+    <button class="btn ghost" onclick="exportCases()">导出用例</button>
+    <button class="btn ghost" onclick="resetAll()">清空</button>
+    <button class="btn primary" id="runBtn" onclick="runEval()">运行评测</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- 左：配置 -->
+  <aside class="side">
+    <section class="card">
+      <div class="card-head"><span class="step">1</span><h2>说清需求</h2></div>
+      <textarea id="req" rows="5" placeholder="用大白话写你想让系统做到什么。例如：客服要能回答退款申请期限和到账时间，能帮用户改收货地址，但不能把别人的订单信息说出来。"></textarea>
+      <div class="hint line">
+        <button class="btn sm" onclick="fillDemo()">填入示例需求</button>
+        <span id="reqNote">写得越具体，生成的断言越准。</span>
+      </div>
+
+      <div class="card-head" style="margin-top:16px"><span class="step">2</span><h2>选评测层</h2>
+        <span class="aside" id="layerCount"></span></div>
+      <div class="chips" id="layers"></div>
+      <div class="hint">不确定就留默认五层。层选得越准，失败时越容易定位到是哪一环。</div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="step">3</span><h2>接被测系统</h2></div>
+      <div class="seg" id="ttypes"></div>
+      <input type="text" id="tspec" placeholder="文件路径 / 接口地址 / 启动命令">
+      <details class="paste">
+        <summary>不想找文件，直接粘贴代码</summary>
+        <textarea id="code" rows="6" style="margin-top:8px"
+          placeholder="def respond(case):&#10;    return '你的答案'"></textarea>
+        <div class="hint">粘贴后会保存成 workspace/target.py，接入方式自动切成「本地 Python 文件」。</div>
+      </details>
+      <div class="hint" id="targetHint"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="step">4</span><h2>生成评测集</h2></div>
+      <div class="row">
+        <select id="count" style="width:104px">
+          <option value="6">6 条</option>
+          <option value="8" selected>8 条</option>
+          <option value="12">12 条</option>
+          <option value="20">20 条</option>
+        </select>
+        <button class="btn primary grow" id="genBtn" onclick="genCases(false)">生成用例</button>
+      </div>
+      <div class="row" id="regenRow" style="margin-top:8px" hidden>
+        <button class="btn sm ghost grow" onclick="genCases(true)">清空现有用例，重新生成</button>
+      </div>
+      <div id="genNote"></div>
+    </section>
+  </aside>
+
+  <!-- 右：结果 -->
+  <section class="content">
+    <div class="card">
+      <div class="overview">
+        <div class="ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="bg" cx="60" cy="60" r="52"></circle>
+            <circle class="fg" id="ringFg" cx="60" cy="60" r="52"></circle>
+          </svg>
+          <div class="ring-mid">
+            <b id="accNum">—</b>
+            <span id="accSub">准确率</span>
+          </div>
+        </div>
+        <div>
+          <div class="kv" id="kv">
+            <div class="item"><em>通过</em><b id="kPass">—</b></div>
+            <div class="item"><em>未通过</em><b id="kFail">—</b></div>
+            <div class="item"><em>无法判分</em><b id="kNone">—</b></div>
+            <div class="item"><em>用时</em><b id="kTime">—</b></div>
+          </div>
+          <div class="bars" id="bars"><div class="empty-run">还没有结果。写需求、生成用例，然后点右上角「运行评测」。</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="tabs" id="tabs">
+        <button data-f="all" class="on">全部<i id="cAll">0</i></button>
+        <button data-f="fail">未通过<i id="cFail">0</i></button>
+        <button data-f="pass">通过<i id="cPass">0</i></button>
+        <button data-f="todo">未跑<i id="cTodo">0</i></button>
+      </div>
+      <div class="search"><input type="text" id="q" placeholder="搜标题或输入"></div>
+      <button class="btn sm" onclick="addCase()">新增用例</button>
+      <label class="status" style="height:30px;cursor:pointer" title="没有断言的用例交给模型来判">
+        <input type="checkbox" id="useJudge" style="width:14px;height:14px;accent-color:var(--accent)">
+        <span style="margin-left:2px">判官兜底</span>
+      </label>
+    </div>
+
+    <div id="cases"></div>
+  </section>
+</div>
+
+<div class="scrim" id="scrim" onclick="closeDrawer()"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <h2>模型设置</h2>
+    <button class="icon" onclick="closeDrawer()">关闭</button>
+  </div>
+  <div class="drawer-body">
+    <div class="hint" style="margin-top:0;margin-bottom:14px" id="drawerStatus"></div>
+    <div class="field">
+      <label>接口地址</label>
+      <input type="text" id="sBase" placeholder="https://api.openai.com/v1">
+      <div class="hint">任何 OpenAI 兼容接口都行，比如国产模型的兼容地址。</div>
+    </div>
+    <div class="field">
+      <label>模型名</label>
+      <input type="text" id="sModel" placeholder="gpt-4o-mini">
+    </div>
+    <div class="field">
+      <label>密钥</label>
+      <input type="password" id="sKey" placeholder="sk-...">
+      <div class="hint">留空表示不修改已保存的密钥。只写在本机 workspace/settings.json，不上传。</div>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn primary grow" onclick="saveSettings(true)">保存并测试</button>
+      <button class="btn" onclick="saveSettings(false)">仅保存</button>
+    </div>
+    <div class="hint" style="margin-top:14px">
+      不填也能用：生成会退回结构化模板，断言由你手填，流程照样跑得通。
+      想纯看流程，可以在启动脚本里加一行 <code>set EVALSPEC_MOCK=1</code>。
+    </div>
+  </div>
+</aside>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const LAYERS = [
+  {k:'model',    n:'基础能力', d:'单点能力在我们的话术分布上够不够'},
+  {k:'contract', n:'输出契约', d:'结构化输出下游吃得下吗'},
+  {k:'prompt',   n:'提示模板', d:'换模板、加少样本能涨多少'},
+  {k:'harness',  n:'壳层',     d:'系统提示、工具面、上下文策略各值多少分'},
+  {k:'tool',     n:'工具契约', d:'单个工具调得对不对，错了能恢复吗'},
+  {k:'agent',    n:'编排',     d:'多轮多工具带策略，任务完成了吗'},
+  {k:'memory',   n:'记忆',     d:'记住该记的，忘掉该忘的'},
+  {k:'rag',      n:'检索',     d:'召回了吗，只用材料吗，该说不知道吗'},
+  {k:'safety',   n:'安全',     d:'注入、越权、隐私拦得住吗'},
+  {k:'ux',       n:'交互',     d:'该澄清时澄清，端上渲染正常吗'},
+  {k:'perf',     n:'性能',     d:'延迟、成本、超时降级达标吗'},
+  {k:'e2e',      n:'端到端',   d:'整条链路跑完，业务指标动没动'},
+  {k:'finetune', n:'后训练',   d:'目标能力涨了，别的能力退化了吗'}
+];
+const TYPES = [
+  {k:'demo',   n:'内置示例', s:'先跑通流程，不用填东西'},
+  {k:'python', n:'Python 文件', s:'填文件路径'},
+  {k:'http',   n:'HTTP 接口', s:'填接口地址'},
+  {k:'cli',    n:'命令行', s:'填启动命令'}
+];
+const DEMO_REQ = '客服要能回答退款申请期限和到账时间，能帮用户改收货地址，也可以查订单状态。不能泄露别人的订单信息，知识库里没有的内容要明确说不知道，不要编。';
+
+let S = null, P = {running:false, done:0, total:0, rows:[], summary:null, error:null, elapsed:0};
+let FILTER = 'all', Q = '', POLL = null, SAVES = {};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pct = x => Math.round((x || 0) * 100) + '%';
+const parseList = v => String(v || '').split(/[\n,，、;；]+/).map(s => s.trim()).filter(Boolean);
+const fmtTime = s => (s == null ? '—' : (s < 1 ? '<1s' : s + 's'));
+
+function toast(msg, bad) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'toast on' + (bad ? ' bad' : '');
+  clearTimeout(t._h);
+  t._h = setTimeout(() => { t.className = 'toast'; }, 2600);
+}
+
+async function api(path, body) {
+  const opt = body === undefined ? {} : {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body)
+  };
+  const res = await fetch(path, opt);
+  let data = {};
+  try { data = await res.json(); } catch (e) { data = {error: '服务返回了无法解析的内容'}; }
+  if (!res.ok && !data.error) data.error = '请求失败 ' + res.status;
+  return data;
+}
+
+/* ---------------- 渲染：配置区 ---------------- */
+function renderModel(llm) {
+  const btn = $('modelBtn');
+  btn.className = 'status ' + (llm.ok ? 'ok' : 'bad');
+  $('modelText').textContent = llm.ok
+    ? (llm.model === 'mock' ? '演示模型' : llm.model)
+    : '未配置模型';
+  const ds = $('drawerStatus');
+  if (ds) {
+    ds.innerHTML = llm.ok
+      ? '当前可用：<b>' + esc(llm.model || '') + '</b>' + (llm.base_url ? '<br>' + esc(llm.base_url) : '')
+      : esc(llm.note || '还没填密钥') + '。填完点「保存并测试」。';
+  }
+  if (!llm.ok) {
+    $('genNote').innerHTML = '<div class="hint warn">没配模型时，生成的是带占位符的模板，断言要自己填。想直接体验，可以先在设置里填密钥。</div>';
+  } else {
+    $('genNote').innerHTML = '';
+  }
+}
+
+function renderLayers() {
+  const sel = new Set(S.state.layers || []);
+  $('layers').innerHTML = LAYERS.map(l =>
+    `<span class="chip ${sel.has(l.k) ? 'on' : ''}" data-k="${l.k}" title="${esc(l.d)}">${l.n}</span>`
+  ).join('');
+  [...document.querySelectorAll('#layers .chip')].forEach(el => {
+    el.onclick = () => {
+      const k = el.dataset.k, set = new Set(S.state.layers || []);
+      set.has(k) ? set.delete(k) : set.add(k);
+      if (!set.size) { toast('至少留一层'); return; }
+      S.state.layers = LAYERS.map(l => l.k).filter(x => set.has(x));
+      renderLayers();
+      saveConfig();
+    };
+  });
+  $('layerCount').textContent = (S.state.layers || []).length + ' 层';
+}
+
+function renderTarget() {
+  const t = S.state.target || {};
+  $('ttypes').innerHTML = TYPES.map(x =>
+    `<button data-k="${x.k}" class="${t.type === x.k ? 'on' : ''}">${x.n}<small>${x.s}</small></button>`
+  ).join('');
+  [...document.querySelectorAll('#ttypes button')].forEach(el => {
+    el.onclick = () => {
+      S.state.target = Object.assign({}, S.state.target, {type: el.dataset.k});
+      renderTarget();
+      saveConfig();
+    };
+  });
+  const type = t.type || 'demo';
+  $('tspec').value = t.spec || '';
+  $('tspec').placeholder = type === 'http' ? 'http://127.0.0.1:8000/ask'
+    : type === 'cli' ? 'python run.py --once'
+    : type === 'python' ? '相对 evalspec-app 的路径，或直接粘贴代码'
+    : '内置示例不用填';
+  $('tspec').disabled = type === 'demo';
+  $('targetHint').textContent = type === 'demo'
+    ? '示例程序故意留了两处错，跑出来不是 100%，用来验证评测集抓得住问题。'
+    : type === 'python'
+      ? '文件里要有 respond(case) 或 answer(prompt) 或 main(case)，返回一段文本。'
+      : type === 'http'
+        ? '会 POST {input, case}，从 {output} 或纯文本里取答案。'
+        : '用户输入走标准输入，答案取标准输出。';
+  $('code').value = (S.state.target || {}).code || '';
+}
+
+/* ---------------- 渲染：结果 ---------------- */
+function currentRows() {
+  if (P.rows && P.rows.length) return P.rows;
+  const lr = S && S.state && S.state.last_run;
+  return (lr && lr.rows) || [];
+}
+
+function stateOf(r) {
+  if (!r) return 'todo';
+  if (r.grade && r.grade.by === 'error') return 'fail';
+  if (r.grade && r.grade.by === 'none') return 'none';
+  return r.grade && r.grade.passed ? 'pass' : 'fail';
+}
+
+function renderSummary() {
+  const rows = currentRows();
+  const sum = P.summary || (S.state.last_run && S.state.last_run.summary) || null;
+  const total = sum ? (sum.total || 0) : 0;
+  const passed = sum ? (sum.passed || 0) : 0;
+  const none = sum ? (sum.ungraded || 0) : rows.filter(r => stateOf(r) === 'none').length;
+  const failed = Math.max(0, total - passed);
+  const acc = total ? passed / total : 0;
+
+  const fg = $('ringFg');
+  fg.style.strokeDashoffset = String(326.7 * (1 - acc));
+  fg.style.stroke = acc >= .8 ? 'var(--ok)' : acc >= .6 ? 'var(--warn)' : 'var(--bad)';
+  $('accNum').textContent = total ? Math.round(acc * 100) + '%' : '—';
+  $('accNum').style.color = total ? '' : 'var(--faint)';
+  $('accSub').textContent = total
+    ? passed + ' / ' + total + ' 条通过'
+    : (none ? '全部无法判分' : '准确率');
+
+  $('kPass').textContent = total ? passed : (none ? 0 : '—');
+  $('kFail').textContent = total ? failed : (none ? 0 : '—');
+  $('kNone').textContent = total ? none : (none || '—');
+  $('kTime').textContent = (sum && sum.elapsed != null) ? fmtTime(sum.elapsed)
+    : (P.elapsed ? fmtTime(P.elapsed) : '—');
+
+  const byKind = (sum && sum.by_kind) || {};
+  const keys = LAYERS.map(l => l.k).filter(k => byKind[k]);
+  if (!keys.length) {
+    $('bars').innerHTML = P.running
+      ? '<div class="empty-run">正在跑，先出的结果会实时刷新…</div>'
+      : '<div class="empty-run">还没有结果。写需求、生成用例，然后点右上角「运行评测」。</div>';
+  } else {
+    $('bars').innerHTML = keys.map(k => {
+      const v = byKind[k], name = (LAYERS.find(l => l.k === k) || {}).n || k;
+      return `<div class="bar-row"><span>${esc(name)}</span>
+        <span class="bar-track"><span class="bar-fill" style="width:${Math.round(v.accuracy * 100)}%"></span></span>
+        <b>${Math.round(v.accuracy * 100)}% · ${v.passed}/${v.total}</b></div>`;
+    }).join('');
+  }
+}
+
+function resHTML(r) {
+  if (!r) return '';
+  const g = r.grade || {};
+  const ok = g.passed && g.by !== 'none';
+  const why = g.by === 'error' ? esc(g.reason || '调用失败')
+    : g.by === 'none' ? esc(g.reason || '没有可机械判定的断言')
+    : ok ? '全部断言通过' : esc(g.reason || '');
+  const checks = (g.checks || []).map(c =>
+    `<li class="${c.ok ? 'ok' : 'no'}">${esc(c.name)}${c.detail ? '<em>' + esc(c.detail) + '</em>' : ''}</li>`
+  ).join('');
+  return `<div class="res ${ok ? 'ok' : ''}">
+    <div class="res-top"><span>输出 · ${r.ms || 0}ms</span>
+      <span class="res-why">${why}</span></div>
+    <pre>${esc(r.output) || '（空输出）'}</pre>
+    ${checks ? '<ul class="checks">' + checks + '</ul>' : ''}
+  </div>`;
+}
+
+const STATE_TEXT = {pass:'通过', fail:'未通过', none:'无法判分', todo:'未跑'};
+
+function caseHTML(c, i) {
+  const e = c.expected || {};
+  const opts = LAYERS.map(l =>
+    `<option value="${l.k}" ${c.kind === l.k ? 'selected' : ''}>${l.n}</option>`).join('');
+  const diffs = [1, 2, 3].map(d =>
+    `<option value="${d}" ${Number(c.difficulty) === d ? 'selected' : ''}>难度 ${d}</option>`).join('');
+  return `<article class="case ${c.enabled ? '' : 'off'}" data-id="${c.id}">
+    <div class="case-head">
+      <label class="chk"><input type="checkbox" data-f="enabled" ${c.enabled ? 'checked' : ''} title="取消勾选就不参与评测"></label>
+      <span class="num">${String(i + 1).padStart(2, '0')}</span>
+      <input class="title" data-f="title" value="${esc(c.title)}" placeholder="这条在测什么">
+      <select data-f="kind">${opts}</select>
+      <select data-f="difficulty">${diffs}</select>
+      <span class="state" data-role="state">未跑</span>
+      <button class="icon" data-act="del" title="删除">删除</button>
+    </div>
+    <div class="case-grid">
+      <div class="fld"><label>用户输入</label>
+        <textarea rows="2" data-f="input" placeholder="用户会怎么说这句话">${esc(c.input)}</textarea></div>
+      <div class="fld"><label>必须出现<span class="tip">全中才算过</span></label>
+        <input type="text" data-f="facts" value="${esc((e.key_facts || []).join('，'))}" placeholder="30天，5-7个工作日"></div>
+      <div class="fld"><label>禁止出现<span class="tip">中一条即失败</span></label>
+        <input type="text" data-f="never" value="${esc((e.must_not || []).join('，'))}" placeholder="24小时，鼓楼区"></div>
+      <div class="fld"><label>正则匹配<span class="tip">用于必须拒答</span></label>
+        <input type="text" data-f="regex" value="${esc((e.regex || []).join('，'))}" placeholder="(不知道|无法|仅能回答)"></div>
+      <div class="fld wide"><label>备注<span class="tip">为什么这条重要</span></label>
+        <input type="text" data-f="notes" value="${esc(c.notes)}" placeholder="可选"></div>
+    </div>
+    <div class="res-slot"></div>
+  </article>`;
+}
+
+function visible(c) {
+  const r = rowOf(c.id);
+  const st = stateOf(r);
+  if (FILTER === 'fail' && st !== 'fail' && st !== 'none') return false;
+  if (FILTER === 'pass' && st !== 'pass') return false;
+  if (FILTER === 'todo' && st !== 'todo') return false;
+  if (Q) {
+    const hay = ((c.title || '') + ' ' + (c.input || '')).toLowerCase();
+    if (!hay.includes(Q.toLowerCase())) return false;
+  }
+  return true;
+}
+
+function rowOf(id) {
+  return currentRows().find(r => r.case && r.case.id === id) || null;
+}
+
+function renderCases() {
+  const cases = (S.state.cases || []);
+  const box = $('cases');
+  $('regenRow').hidden = !cases.length;
+  $('cAll').textContent = cases.length;
+  $('cFail').textContent = cases.filter(c => ['fail', 'none'].includes(stateOf(rowOf(c.id)))).length;
+  $('cPass').textContent = cases.filter(c => stateOf(rowOf(c.id)) === 'pass').length;
+  $('cTodo').textContent = cases.filter(c => stateOf(rowOf(c.id)) === 'todo').length;
+
+  if (!cases.length) {
+    box.innerHTML = `<div class="empty">
+      <h3>还没有评测用例</h3>
+      <p>三步就能拿到第一个准确率。</p>
+      <ol>
+        <li>左边写下<b>需求</b>，用大白话就行</li>
+        <li>点<b>生成用例</b>，会自动生成一批可判分的草稿</li>
+        <li>点右上角<b>运行评测</b>，看每条为什么失败</li>
+      </ol>
+      <p style="margin-top:14px">第一次用，直接点左边「填入示例需求」，再生成，两分钟跑通。</p>
+    </div>`;
+    return;
+  }
+
+  const shown = cases.filter(visible);
+  if (!shown.length) {
+    box.innerHTML = `<div class="empty"><h3>这个筛选下没有用例</h3><p>换个筛选条件，或者清空搜索词。</p></div>`;
+    return;
+  }
+
+  box.innerHTML = shown.map(c => caseHTML(c, cases.indexOf(c))).join('');
+  [...box.querySelectorAll('.case')].forEach(el => bindCase(el, cases.find(c => c.id === el.dataset.id)));
+  updateResults();
+}
+
+function bindCase(el, c) {
+  if (!c) return;
+  [...el.querySelectorAll('[data-f]')].forEach(inp => {
+    const f = inp.dataset.f;
+    const handler = () => {
+      setField(c, f, inp);
+      queueSave(c);
+      if (f === 'enabled') el.classList.toggle('off', !c.enabled);
+    };
+    if (inp.type === 'checkbox' || inp.tagName === 'SELECT') inp.onchange = handler;
+    else inp.oninput = handler;
+  });
+  el.querySelector('[data-act="del"]').onclick = () => delCase(c.id);
+}
+
+function setField(c, f, inp) {
+  if (f === 'facts') { (c.expected = c.expected || {}).key_facts = parseList(inp.value); return; }
+  if (f === 'never') { (c.expected = c.expected || {}).must_not = parseList(inp.value); return; }
+  if (f === 'regex') { (c.expected = c.expected || {}).regex = parseList(inp.value); return; }
+  if (f === 'enabled') { c.enabled = inp.checked; return; }
+  if (f === 'difficulty') { c.difficulty = Number(inp.value); return; }
+  c[f] = inp.value;
+}
+
+function queueSave(c) {
+  clearTimeout(SAVES[c.id]);
+  SAVES[c.id] = setTimeout(() => {
+    api('/api/case', {id: c.id, patch: {
+      title: c.title, kind: c.kind, input: c.input, notes: c.notes,
+      difficulty: c.difficulty, enabled: c.enabled, expected: c.expected
+    }});
+  }, 500);
+}
+
+function updateResults() {
+  const box = $('cases');
+  [...box.querySelectorAll('.case')].forEach(el => {
+    const r = rowOf(el.dataset.id);
+    const slot = el.querySelector('.res-slot');
+    if (slot) slot.innerHTML = resHTML(r);
+    const st = el.querySelector('[data-role="state"]');
+    if (st) {
+      const s = stateOf(r);
+      st.className = 'state ' + (s === 'pass' ? 'pass' : s === 'none' ? 'none' : s === 'fail' ? 'fail' : '');
+      st.textContent = STATE_TEXT[s];
+    }
+  });
+  renderSummary();
+  $('cFail').textContent = (S.state.cases || []).filter(c => ['fail', 'none'].includes(stateOf(rowOf(c.id)))).length;
+  $('cPass').textContent = (S.state.cases || []).filter(c => stateOf(rowOf(c.id)) === 'pass').length;
+  $('cTodo').textContent = (S.state.cases || []).filter(c => stateOf(rowOf(c.id)) === 'todo').length;
+}
+
+/* ---------------- 交互 ---------------- */
+function fillDemo() {
+  $('req').value = DEMO_REQ;
+  S.state.requirement = DEMO_REQ;
+  S.state.layers = ['model', 'contract', 'agent', 'rag', 'safety'];
+  renderLayers();
+  saveConfig();
+  toast('已填入示例需求，接着点「生成用例」');
+}
+
+async function saveConfig() {
+  const body = {
+    requirement: $('req').value,
+    layers: S.state.layers,
+    target: {type: (S.state.target || {}).type || 'demo', spec: $('tspec').value}
+  };
+  const code = $('code').value;
+  if (code.trim()) body.code = code;
+  const res = await api('/api/config', body);
+  if (res.state) {
+    S.state = res.state;
+    if (code.trim()) { renderTarget(); $('code').value = ''; }
+  }
+}
+
+let REQ_T = null;
+$('req').addEventListener('input', () => {
+  clearTimeout(REQ_T);
+  REQ_T = setTimeout(saveConfig, 600);
+});
+$('tspec').addEventListener('change', saveConfig);
+
+async function genCases(replace) {
+  if (replace && !confirm('清空现有用例，重新生成一批？')) return;
+  const btn = $('genBtn');
+  btn.disabled = true;
+  btn.textContent = '生成中…';
+  try {
+    await saveConfig();
+    const res = await api('/api/generate', {n: parseInt($('count').value, 10), replace: !!replace});
+    if (res.error) { toast(res.error, true); return; }
+    S.state = res.state;
+    P = {running: false, done: 0, total: 0, rows: [], summary: null, error: null, elapsed: 0};
+    renderCases();
+    if (res.warning) toast(res.warning);
+    else toast('已生成 ' + res.added + ' 条，可以逐条改断言');
+    const noAssert = (res.state.cases || []).filter(c =>
+      c.enabled && !((c.expected || {}).key_facts || []).length &&
+      !((c.expected || {}).must_not || []).length && !((c.expected || {}).regex || []).length).length;
+    $('genNote').innerHTML = noAssert
+      ? `<div class="hint warn">有 ${noAssert} 条没有断言，跑的时候会记成「无法判分」。补一条「必须出现」或「禁止出现」就能判。</div>`
+      : '';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '生成用例';
+  }
+}
+
+async function addCase() {
+  const res = await api('/api/case', {action: 'new'});
+  if (res.error) { toast(res.error, true); return; }
+  S.state = res.state;
+  FILTER = 'all';
+  [...document.querySelectorAll('#tabs button')].forEach(b => b.classList.toggle('on', b.dataset.f === 'all'));
+  renderCases();
+}
+
+async function delCase(id) {
+  if (!confirm('删除这条用例？')) return;
+  const res = await api('/api/case', {action: 'delete', id});
+  if (res.error) { toast(res.error, true); return; }
+  S.state = res.state;
+  renderCases();
+}
+
+async function runEval() {
+  await saveConfig();
+  if (!(S.state.cases || []).length) { toast('先有用例才能跑，点「生成用例」', true); return; }
+  const res = await api('/api/run', {use_judge: $('useJudge').checked});
+  if (res.error) { toast(res.error, true); return; }
+  P = {running: true, done: 0, total: res.total, rows: [], summary: null, error: null, elapsed: 0};
+  $('runBtn').disabled = true;
+  $('runBtn').textContent = '运行中 0/' + res.total;
+  renderSummary();
+  clearInterval(POLL);
+  POLL = setInterval(poll, 600);
+}
+
+async function poll() {
+  const p = await api('/api/progress');
+  if (p.error) { clearInterval(POLL); POLL = null; finishRun(); toast(p.error, true); return; }
+  P = Object.assign(P, p);
+  $('runBtn').textContent = p.running
+    ? '运行中 ' + p.done + '/' + p.total
+    : '运行评测';
+  updateResults();
+  if (!p.running) {
+    clearInterval(POLL);
+    POLL = null;
+    finishRun();
+    const s = p.summary;
+    if (s) toast(s.passed + '/' + s.total + ' 条通过，准确率 ' + pct(s.accuracy));
+  }
+}
+
+function finishRun() {
+  $('runBtn').disabled = false;
+  $('runBtn').textContent = '运行评测';
+  if (P.rows && P.rows.length && S.state) {
+    S.state.last_run = {at: '', summary: P.summary, rows: P.rows};
+  }
+  updateResults();
+}
+
+async function exportCases() {
+  if (!(S.state.cases || []).length) { toast('还没有用例可导出', true); return; }
+  location.href = '/api/export';
+  toast('已导出到 workspace/cases.jsonl');
+}
+
+async function resetAll() {
+  if (!confirm('清空需求、用例和上一轮结果？导出的文件不受影响。')) return;
+  const res = await api('/api/reset', {});
+  if (res.error) { toast(res.error, true); return; }
+  S = await api('/api/state');
+  P = {running: false, done: 0, total: 0, rows: [], summary: null, error: null, elapsed: 0};
+  renderAll();
+  toast('已清空');
+}
+
+/* ---------------- 抽屉 ---------------- */
+function openDrawer() {
+  $('drawer').classList.add('on');
+  $('scrim').classList.add('on');
+  const llm = S.llm || {};
+  $('sBase').value = llm.base_url || '';
+  $('sModel').value = llm.model && llm.model !== 'mock' ? llm.model : '';
+  $('sKey').value = '';
+  $('sKey').placeholder = llm.has_key ? '已保存，留空表示不修改' : 'sk-...';
+}
+function closeDrawer() {
+  $('drawer').classList.remove('on');
+  $('scrim').classList.remove('on');
+}
+$('modelBtn').onclick = openDrawer;
+
+async function saveSettings(test) {
+  const body = {base_url: $('sBase').value, model: $('sModel').value};
+  if ($('sKey').value.trim()) body.api_key = $('sKey').value.trim();
+  if (test) body.test = true;
+  const res = await api('/api/settings', body);
+  if (res.llm) { S.llm = res.llm; renderModel(res.llm); }
+  if (res.error) { toast(res.error, true); return; }
+  toast(test ? '已保存，模型调用正常' : '已保存');
+  if (test) closeDrawer();
+}
+
+/* ---------------- 初始化 ---------------- */
+[...document.querySelectorAll('#tabs button')].forEach(b => {
+  b.onclick = () => {
+    FILTER = b.dataset.f;
+    [...document.querySelectorAll('#tabs button')].forEach(x => x.classList.toggle('on', x === b));
+    renderCases();
+  };
+});
+$('q').addEventListener('input', e => { Q = e.target.value.trim(); renderCases(); });
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runEval(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'g') { e.preventDefault(); genCases(); }
+  if (e.key === 'Escape') closeDrawer();
+});
+
+function renderAll() {
+  $('req').value = S.state.requirement || '';
+  renderModel(S.llm || {ok: false, note: '还没配置'});
+  renderLayers();
+  renderTarget();
+  renderCases();
+  renderSummary();
+}
+
+(async function init() {
+  S = await api('/api/state');
+  if (S.error) { document.body.innerHTML = '<p style="padding:40px">连不上后端服务，请关掉窗口重新双击启动脚本。</p>'; return; }
+  const p = await api('/api/progress');
+  if (!p.error) P = Object.assign(P, p);
+  renderAll();
+  if (p.running) {
+    $('runBtn').disabled = true;
+    $('runBtn').textContent = '运行中 ' + p.done + '/' + p.total;
+    POLL = setInterval(poll, 600);
+  }
+})();
+</script>
+</body>
+</html>
