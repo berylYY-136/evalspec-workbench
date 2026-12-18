@@ -1,0 +1,29 @@
+name: sync-readme
+
+on:
+  push:
+    paths:
+      - .github/workflows/sync-readme.yml
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    if: "!contains(github.event.head_commit.message, '清理临时同步工作流')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download README and screenshots
+        run: |
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/gUAmW2KDdF" -o README.md
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/bVA0JeiVZJ" -o docs/screenshot.png
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/35h1OlXPMY" -o docs/screenshot-result.png
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md docs/screenshot.png docs/screenshot-result.png
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "docs: README 同步三页界面说明并换上新版截图"
+          git push
