@@ -14,12 +14,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download README and web/index.html
+      - name: Download README and web index
         run: |
           curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/9wKsNxVF9X" -o README.md
           curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/uzSXzPzaiO" -o web/index.html
-
-t
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
