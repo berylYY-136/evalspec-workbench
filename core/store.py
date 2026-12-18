@@ -17,6 +17,8 @@ def _default():
         "layers": DEFAULT_LAYERS,
         "target": {"type": "demo", "spec": "", "code": ""},
         "concurrency": 1,
+        "product": None,
+        "flow": None,
         "cases": [],
         "last_run": None,
         "updated_at": "",
