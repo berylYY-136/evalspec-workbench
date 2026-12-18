@@ -100,25 +100,36 @@ def summarize(rows):
 
     by="none" 表示这条没有可判定的断言，属于用例缺陷而不是系统答错，
     因此不计入准确率的分母，单独用 ungraded 报出来。
+
+    v0.6：除 by_kind（评测层）外，再按用例的 covers 汇总 by_func（功能点）与 by_step（流程步骤）。
     """
     graded = [r for r in rows if (r.get("grade") or {}).get("by") != "none"]
     ungraded = len(rows) - len(graded)
     total = len(graded)
     if not total:
         return {"total": 0, "passed": 0, "accuracy": 0.0, "ungraded": ungraded,
-                "by_kind": {}, "by_difficulty": {}}
+                "by_kind": {}, "by_difficulty": {}, "by_func": {}, "by_step": {}}
     ok = sum(1 for r in graded if r["grade"]["passed"])
-    by_kind, by_diff = {}, {}
+    by_kind, by_diff, by_func, by_step = {}, {}, {}, {}
     for r in graded:
-        k = r["case"].get("kind", "?")
-        d = str(r["case"].get("difficulty", 2))
-        for bucket, key in ((by_kind, k), (by_diff, d)):
+        case = r["case"]
+        cov = case.get("covers") or {}
+        buckets = ((by_kind, case.get("kind", "?")), (by_diff, str(case.get("difficulty", 2))))
+        for bucket, key in buckets:
             slot = bucket.setdefault(key, {"total": 0, "passed": 0})
             slot["total"] += 1
             if r["grade"]["passed"]:
                 slot["passed"] += 1
-    for bucket in (by_kind, by_diff):
+        for bucket, key in ((by_func, cov.get("func")), (by_step, cov.get("step"))):
+            if not key:
+                continue
+            slot = bucket.setdefault(key, {"total": 0, "passed": 0})
+            slot["total"] += 1
+            if r["grade"]["passed"]:
+                slot["passed"] += 1
+    for bucket in (by_kind, by_diff, by_func, by_step):
         for v in bucket.values():
             v["accuracy"] = round(v["passed"] / v["total"], 3)
     return {"total": total, "passed": ok, "accuracy": round(ok / total, 3),
-            "ungraded": ungraded, "by_kind": by_kind, "by_difficulty": by_diff}
+            "ungraded": ungraded, "by_kind": by_kind, "by_difficulty": by_diff,
+            "by_func": by_func, "by_step": by_step}
