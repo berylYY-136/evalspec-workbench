@@ -10,6 +10,7 @@ import threading
 import time
 import traceback
 import webbrowser
+from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse
@@ -24,48 +25,75 @@ HOST = os.environ.get("EVALSPEC_HOST", "127.0.0.1")
 PORT = int(os.environ.get("EVALSPEC_PORT", "8765"))
 
 RUN = {"running": False, "done": 0, "total": 0, "rows": [], "summary": None,
-       "error": None, "started_at": None, "elapsed": 0}
+       "error": None, "started_at": None, "elapsed": 0,
+       "concurrency": 1, "active": []}
 LOCK = threading.Lock()
 
 
-def _run_all(state, use_judge):
+def _run_one(target, case, use_judge):
+    """跑一条用例并判分。返回一行结果，不抛异常。"""
+    res = runner.run_case(target, case)
+    if res["error"]:
+        g = {"passed": False, "score": 0.0, "checks": [],
+             "reason": "调用被测系统失败：" + res["error"], "by": "error"}
+    else:
+        g = grade.grade(case, res["output"], use_judge=use_judge)
+    return {"case": case, "output": res["output"], "error": res["error"],
+            "ms": res["ms"], "grade": g}
+
+
+def _run_all(state, use_judge, concurrency=1):
     target = state.get("target") or {}
     cases = [c for c in state.get("cases", []) if c.get("enabled", True)]
-    rows = []
+    n = len(cases)
+    rows = [None] * n
     t0 = time.time()
+    conc = max(1, min(8, int(concurrency or 1)))
+    pending = list(enumerate(cases))
+    live = {}  # future -> (index, case_id)
     try:
-        for i, case in enumerate(cases, 1):
-            res = runner.run_case(target, case)
-            if res["error"]:
-                g = {"passed": False, "score": 0.0, "checks": [],
-                     "reason": "调用被测系统失败：" + res["error"], "by": "error"}
-            else:
-                g = grade.grade(case, res["output"], use_judge=use_judge)
-            rows.append({"case": case, "output": res["output"], "error": res["error"],
-                         "ms": res["ms"], "grade": g})
+        with ThreadPoolExecutor(max_workers=conc) as ex:
+            def fill():
+                while pending and len(live) < conc:
+                    i, c = pending.pop(0)
+                    live[ex.submit(_run_one, target, c, use_judge)] = (i, c.get("id"))
+
+            fill()
             with LOCK:
-                RUN["done"] = i
-                RUN["rows"] = rows
-                RUN["elapsed"] = int(time.time() - t0)
-        summary = grade.summarize(rows)
+                RUN["active"] = [cid for _, cid in live.values()]
+            while live:
+                done, _ = wait(list(live), return_when=FIRST_COMPLETED)
+                for fut in done:
+                    i, cid = live.pop(fut)
+                    rows[i] = fut.result()
+                    fill()
+                    with LOCK:
+                        RUN["done"] = sum(1 for r in rows if r is not None)
+                        RUN["rows"] = [r for r in rows if r is not None]
+                        RUN["active"] = [c for _, c in live.values()]
+                        RUN["elapsed"] = int(time.time() - t0)
+        result_rows = [r for r in rows if r is not None]
+        summary = grade.summarize(result_rows)
         summary["elapsed"] = round(time.time() - t0, 1)
         with LOCK:
             RUN["summary"] = summary
             RUN["running"] = False
+            RUN["active"] = []
             RUN["elapsed"] = int(time.time() - t0)
         # 跑批期间用户可能改了用例，重新读一次最新状态，只写结果，不覆盖用例
         fresh = store.load()
         fresh["last_run"] = {"at": time.strftime("%Y-%m-%d %H:%M:%S"),
-                             "summary": summary, "rows": rows}
+                             "summary": summary, "rows": result_rows}
         store.save(fresh)
     except Exception as e:  # noqa: BLE001
         with LOCK:
             RUN["running"] = False
+            RUN["active"] = []
             RUN["error"] = "%s: %s" % (type(e).__name__, e)
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "EvalSpec/0.4"
+    server_version = "EvalSpec/0.5"
 
     def log_message(self, fmt, *args):  # 静默，避免刷屏
         pass
@@ -137,7 +165,7 @@ class Handler(BaseHTTPRequestHandler):
                 with LOCK:
                     RUN.update({"running": False, "done": 0, "total": 0, "rows": [],
                                 "summary": None, "error": None, "started_at": None,
-                                "elapsed": 0})
+                                "elapsed": 0, "active": []})
                 return self._send(200, {"ok": True})
         except Exception as e:  # noqa: BLE001
             traceback.print_exc()
@@ -167,6 +195,11 @@ class Handler(BaseHTTPRequestHandler):
             st["layers"] = body["layers"] or st["layers"]
         if "target" in body:
             st["target"].update(body["target"])
+        if "concurrency" in body:
+            try:
+                st["concurrency"] = max(1, min(8, int(body["concurrency"])))
+            except (TypeError, ValueError):
+                pass
         code = body.get("code")
         if code and code.strip():
             p = store.save_code(code)
@@ -226,13 +259,22 @@ class Handler(BaseHTTPRequestHandler):
             cases = [c for c in st.get("cases", []) if c.get("enabled", True)]
             if not cases:
                 return self._send(400, {"error": "没有可运行的用例"})
+            ttype = (st.get("target") or {}).get("type")
+            if ttype in ("ego", "ego-agent") and not runner.ego_bin():
+                return self._send(400, {"error": runner.EGO_MISSING})
+            try:
+                conc = max(1, min(8, int(body.get("concurrency") or st.get("concurrency") or 1)))
+            except (TypeError, ValueError):
+                conc = 1
+            st["concurrency"] = conc
             RUN.update({"running": True, "done": 0, "total": len(cases), "rows": [],
                         "summary": None, "error": None,
-                        "started_at": time.strftime("%H:%M:%S"), "elapsed": 0})
+                        "started_at": time.strftime("%H:%M:%S"), "elapsed": 0,
+                        "concurrency": conc, "active": [c.get("id") for c in cases]})
         t = threading.Thread(target=_run_all,
-                             args=(st, bool(body.get("use_judge"))), daemon=True)
+                             args=(st, bool(body.get("use_judge")), conc), daemon=True)
         t.start()
-        return self._send(200, {"ok": True, "total": len(cases)})
+        return self._send(200, {"ok": True, "total": len(cases), "concurrency": conc})
 
 
 def main():

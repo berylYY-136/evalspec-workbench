@@ -162,6 +162,7 @@
   .state.pass{background:var(--ok-soft);color:var(--ok)}
   .state.fail{background:var(--bad-soft);color:var(--bad)}
   .state.none{background:var(--warn-soft);color:var(--warn)}
+  .state.run{background:var(--accent-soft);color:var(--accent)}
   .icon{border:0;background:transparent;color:var(--faint);font-size:12px;padding:4px 6px;border-radius:6px}
   .icon:hover{background:var(--bad-soft);color:var(--bad)}
 
@@ -265,13 +266,24 @@
       <div class="card-head"><span class="step">3</span><h2>接被测系统</h2></div>
       <div class="seg" id="ttypes"></div>
       <input type="text" id="tspec" placeholder="文件路径 / 接口地址 / 启动命令">
-      <details class="paste">
+      <details class="paste" id="pasteBox">
         <summary>不想找文件，直接粘贴代码</summary>
         <textarea id="code" rows="6" style="margin-top:8px"
           placeholder="def respond(case):&#10;    return '你的答案'"></textarea>
         <div class="hint">粘贴后会保存成 workspace/target.py，接入方式自动切成「本地 Python 文件」。</div>
       </details>
       <div class="hint" id="targetHint"></div>
+      <div class="row" style="margin-top:10px">
+        <span style="font-size:12px;color:var(--sub)">同时跑几条</span>
+        <select id="conc" style="width:132px;margin-left:auto">
+          <option value="1">1 条（逐条）</option>
+          <option value="2">2 条并行</option>
+          <option value="4">4 条并行</option>
+          <option value="6">6 条并行</option>
+          <option value="8">8 条并行</option>
+        </select>
+      </div>
+      <div class="hint" id="concHint">并行时每条用例各跑各的，互不干扰；接口限流或机器吃紧就调小。</div>
     </section>
 
     <section class="card">
@@ -389,10 +401,12 @@ const LAYERS = [
   {k:'finetune', n:'后训练',   d:'目标能力涨了，别的能力退化了吗'}
 ];
 const TYPES = [
-  {k:'demo',   n:'内置示例', s:'先跑通流程，不用填东西'},
-  {k:'python', n:'Python 文件', s:'填文件路径'},
-  {k:'http',   n:'HTTP 接口', s:'填接口地址'},
-  {k:'cli',    n:'命令行', s:'填启动命令'}
+  {k:'demo',      n:'内置示例', s:'先跑通流程，不用填东西'},
+  {k:'python',    n:'Python 文件', s:'填文件路径'},
+  {k:'http',      n:'HTTP 接口', s:'填接口地址'},
+  {k:'cli',       n:'命令行', s:'填启动命令'},
+  {k:'ego',       n:'ego 脚本', s:'在 ego(lite) 里跑 .mjs 脚本'},
+  {k:'ego-agent', n:'ego Agent', s:'每条用例拉起一个 Agent'}
 ];
 const DEMO_REQ = '客服要能回答退款申请期限和到账时间，能帮用户改收货地址，也可以查订单状态。不能泄露别人的订单信息，知识库里没有的内容要明确说不知道，不要编。';
 
@@ -481,6 +495,8 @@ function renderTarget() {
   $('tspec').placeholder = type === 'http' ? 'http://127.0.0.1:8000/ask'
     : type === 'cli' ? 'python run.py --once'
     : type === 'python' ? '相对 evalspec-app 的路径，或直接粘贴代码'
+    : type === 'ego' ? 'workspace/ego_demo.mjs（相对 evalspec-app 或绝对路径）'
+    : type === 'ego-agent' ? 'Agent 命令，例如 claude -p 或 python my_agent.py'
     : '内置示例不用填';
   $('tspec').disabled = type === 'demo';
   $('targetHint').textContent = type === 'demo'
@@ -489,7 +505,16 @@ function renderTarget() {
       ? '文件里要有 respond(case) 或 answer(prompt) 或 main(case)，返回一段文本。'
       : type === 'http'
         ? '会 POST {input, case}，从 {output} 或纯文本里取答案。'
+      : type === 'ego'
+        ? '每条用例自动开一个独立 Space：脚本里可直接用 page、task、input，return 一段文本当答案。需先装好 ego(lite)。'
+      : type === 'ego-agent'
+        ? '每条用例拉起一个 Agent 进程：任务文本从标准输入读，环境变量 EVALSPEC_SPACE 是本条专用的 Space 名，标准输出当答案。'
         : '用户输入走标准输入，答案取标准输出。';
+  $('pasteBox').hidden = (type === 'ego' || type === 'ego-agent');
+  $('conc').value = String(S.state.concurrency || 1);
+  $('concHint').textContent = (type === 'ego' || type === 'ego-agent')
+    ? '每条用例各占一个 ego Space，可以放心并行；2 到 4 条先试，稳了再加。'
+    : '并行时每条用例各跑各的，互不干扰；接口限流或机器吃紧就调小。';
   $('code').value = (S.state.target || {}).code || '';
 }
 
@@ -693,8 +718,14 @@ function updateResults() {
     const st = el.querySelector('[data-role="state"]');
     if (st) {
       const s = stateOf(r);
-      st.className = 'state ' + (s === 'pass' ? 'pass' : s === 'none' ? 'none' : s === 'fail' ? 'fail' : '');
-      st.textContent = STATE_TEXT[s];
+      const isRun = !r && P.running && (P.active || []).includes(el.dataset.id);
+      if (isRun) {
+        st.className = 'state run';
+        st.textContent = '运行中';
+      } else {
+        st.className = 'state ' + (s === 'pass' ? 'pass' : s === 'none' ? 'none' : s === 'fail' ? 'fail' : '');
+        st.textContent = STATE_TEXT[s];
+      }
     }
   });
   renderSummary();
@@ -717,10 +748,12 @@ async function saveConfig() {
   const body = {
     requirement: $('req').value,
     layers: S.state.layers,
-    target: {type: (S.state.target || {}).type || 'demo', spec: $('tspec').value}
+    target: {type: (S.state.target || {}).type || 'demo', spec: $('tspec').value},
+    concurrency: parseInt($('conc').value, 10) || 1
   };
   const code = $('code').value;
-  if (code.trim()) body.code = code;
+  const ttype = (S.state.target || {}).type || 'demo';
+  if (code.trim() && (ttype === 'python' || ttype === 'demo')) body.code = code;
   const res = await api('/api/config', body);
   if (res.state) {
     S.state = res.state;
@@ -734,6 +767,7 @@ $('req').addEventListener('input', () => {
   REQ_T = setTimeout(saveConfig, 600);
 });
 $('tspec').addEventListener('change', saveConfig);
+$('conc').addEventListener('change', saveConfig);
 
 async function genCases(replace) {
   if (replace && !confirm('清空现有用例，重新生成一批？')) return;
@@ -781,9 +815,10 @@ async function delCase(id) {
 async function runEval() {
   await saveConfig();
   if (!(S.state.cases || []).length) { toast('先有用例才能跑，点「生成用例」', true); return; }
-  const res = await api('/api/run', {use_judge: $('useJudge').checked});
+  const res = await api('/api/run', {use_judge: $('useJudge').checked,
+                                     concurrency: parseInt($('conc').value, 10) || 1});
   if (res.error) { toast(res.error, true); return; }
-  P = {running: true, done: 0, total: res.total, rows: [], summary: null, error: null, elapsed: 0};
+  P = {running: true, done: 0, total: res.total, rows: [], summary: null, error: null, elapsed: 0, active: []};
   $('runBtn').disabled = true;
   $('runBtn').textContent = '运行中 0/' + res.total;
   renderSummary();

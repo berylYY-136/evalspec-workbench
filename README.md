@@ -1,6 +1,6 @@
 # EvalSpec 评测工作台
 
-![EvalSpec 评测工作台：左栏配置，右栏准确率与用例明细](https://aka.doubaocdn.com/s/6tomc4i4g4)
+![EvalSpec 评测工作台：左栏配置，右栏准确率与用例明细](docs/screenshot.png)
 
 给一句需求、一份代码，自动生成**可自动判分**的评测集，跑出一个准确率，并说清楚错在哪一环。
 
@@ -80,7 +80,7 @@ python3 app.py
 |---|---|
 | 1 说清需求 | 大白话写目标，越具体生成的断言越准 |
 | 2 选评测层 | 默认五层（基础能力、输出契约、编排、检索、安全）；不选就没法归因 |
-| 3 接被测系统 | 内置示例、Python 文件、HTTP 接口、命令行，也可以直接粘贴代码 |
+| 3 接被测系统 | 内置示例、Python 文件、HTTP 接口、命令行、ego 脚本、ego Agent；下面可选「同时跑几条」 |
 | 4 生成评测集 | 一次 6 到 20 条草稿；已有用例时可清空重生成 |
 | 右上角 | 运行评测、导出用例、清空、模型设置 |
 | 结果区 | 准确率环、通过/未通过/无法判分/用时、按层准确率条 |
@@ -107,7 +107,43 @@ def respond(case):
 | Python 文件 | 文件路径 | 相对项目根算，例如 `../my_project/handler.py` |
 | HTTP 接口 | 接口地址 | 系统 POST `{input, case}`，从 `{output}` 或纯文本取答案 |
 | 命令行 | 启动命令 | 如 `python run.py --once`，输入走 stdin，答案取 stdout |
+| ego 脚本 | `.mjs` 脚本路径 | 在 ego(lite) 的独立 Space 里跑浏览器脚本，见下一节 |
+| ego Agent | Agent 命令 | 每条用例拉起一个 Agent 进程，各拿一个独立 Space，stdout 当答案 |
 | 粘贴代码 | 直接贴进界面 | 存为 `workspace/target.py`，不需要找文件 |
+
+## 接 ego(lite) 浏览器
+
+[ego(lite)](https://lite.ego.app/) 是一个给 Agent 用的 Chromium 浏览器：装好并完成引导后，它会把 `ego-browser` 加到 PATH；一个 Space 就是一个独立任务空间，不同 Space 可以同时跑。工作台里每条用例自动占一个专属 Space（名字形如 `evalspec-case-0001-ab12cd`），所以并发打开时互不干扰。
+
+两种接法：
+
+**ego 脚本**——填一个 `.mjs` 文件路径。工作台已经建好 Space 并把下面这些变量备在脚本里：
+
+| 变量 | 是什么 |
+|---|---|
+| `page` | 当前 Space 里的页面 `p1`（`page.goto` / `page.snapshot` / `page.fill` / `page.click` / `page.waitForSelector` / `page.evaluate` …） |
+| `task` | 当前 Space，收尾的 `finish()` 由工作台调用 |
+| `input` | 本条用例的 `input` |
+| `caseData` | 整条用例 dict |
+
+用 `return` 返回一段文本，工作台拿它去做断言判分。示例见 `examples/ego_demo.mjs`：
+
+```js
+await page.goto("https://example.com");
+const title = await page.title();
+const snap = await page.snapshot({ scope: "full_page" });
+return "页面标题：" + title + "\n" + String(snap).slice(0, 400);
+```
+
+**ego Agent**——填一条 Agent 命令（如 `claude -p` 或你自己的 Agent 程序）。每条用例拉起一个进程：
+
+- 任务文本走标准输入
+- 环境变量 `EVALSPEC_SPACE` 是本条专用的 Space 名，`EVALSPEC_CASE_ID`、`EVALSPEC_INPUT`、`EVALSPEC_CASE`（整条用例 JSON）也在
+- stdout 当答案，照常判分
+
+**同时跑几条**——左下角可选 1 / 2 / 4 / 6 / 8 条并行，对所有接法都生效（不只 ego）。每条用例各跑各的，结果仍按原顺序排列，卡片上会显示「运行中」。接口限流或机器吃紧时调小。
+
+没装 ego(lite) 时点运行会直接提示缺 `ego-browser`，不会静默报一堆失败。
 
 ## 判分口径
 
@@ -155,11 +191,12 @@ evalspec-workbench/
 ├── core/
 │   ├── generate.py     需求 → 用例（模型优先，模板兜底）
 │   ├── grade.py        判分与汇总（机械判据 → 判官兜底）
-│   ├── runner.py       四种被测系统适配器
+│   ├── runner.py       六种被测系统适配器（含 ego 脚本 / ego Agent）
 │   ├── store.py        project.json 读写
 │   └── llm.py          OpenAI 兼容客户端，含内置假模型
 ├── web/index.html      单页前端，零依赖
 ├── demo/target.py      内置示例，故意留两处硬伤
+├── examples/ego_demo.mjs  ego 脚本示例
 ├── workspace/          运行时数据（用例、结果、密钥）
 └── 启动.bat            Windows 双击入口
 ```
@@ -192,6 +229,8 @@ evalspec-workbench/
 | `EVALSPEC_MOCK=1` | 走内置假模型，无网络也能跑通全流程 |
 | `EVALSPEC_PORT` / `EVALSPEC_HOST` | 改监听端口与地址 |
 | `EVALSPEC_NO_BROWSER=1` | 启动时不自动开浏览器 |
+| `EVALSPEC_EGO_BIN` | 指定 `ego-browser` 可执行文件（PATH 里找不到时用） |
+| `EVALSPEC_EGO_TIMEOUT` / `EVALSPEC_AGENT_TIMEOUT` | ego 脚本 / Agent 命令的单条超时秒数，默认 300 / 600 |
 
 不配密钥也能用：生成会退回结构化模板，断言由你手填，流程照样跑得通。
 
@@ -205,14 +244,17 @@ evalspec-workbench/
 
 ## 已知限制
 
-- 用例串行执行，几十条以上会慢，模型场景尤其明显
+- 并发上限 8 条，再高请分多轮跑；单条超时目前靠环境变量调
+- ego 两种接法需要本机装好 ego(lite)；没装时运行按钮会直接提示
+- ego Agent 模式需要自备一条会调用 `ego-browser` 的 Agent 命令，并自己引用 `EVALSPEC_SPACE`
 - 判官没有做真阳率与真阴率对齐，勾选前建议人工抽检一批
 - 没有多轮对话模拟，记忆与编排层的多轮用例只能按单轮喂
 - 没有版本对比视图，只看得到当次准确率
 
 ## 路线图
 
-- 并发跑批与超时控制
+- 需求体检：把一句需求拆成范围清单，再映射到评测层，提示哪些格子还没测
+- 指标字典与验收结论：每层默认指标、公式、阈值与样本量提示
 - 两次运行的结果 diff，直接给出「哪几条从过变挂」
 - 多轮会话模拟，支持记忆与编排层的真实多轮用例
 - 判官校准集，量化判官自身的误判率
