@@ -1,0 +1,30 @@
+name: sync-readme-v2
+
+on:
+  push:
+    paths:
+      - .github/workflows/sync-readme-v2.yml
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    if: "!contains(github.event.head_commit.message, '清理临时同步工作流')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download README and screenshots
+        run: |
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/RAct3hz5oF" -o README.md
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/gjOJ5mLqQR" -o docs/screenshot-v07.png
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/0urTwRrMKD" -o docs/screenshot-result-v07.png
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q --ignore-unmatch docs/screenshot.png docs/screenshot-result.png
+          git add README.md docs/screenshot-v07.png docs/screenshot-result-v07.png
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "docs: 截图改用带版本号的新文件名，避开图片缓存"
+          git push
