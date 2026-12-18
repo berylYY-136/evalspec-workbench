@@ -14,8 +14,14 @@ DEFAULT_LAYERS = ["model", "contract", "agent", "rag", "safety"]
 def _default():
     return {
         "requirement": "",
+        "requirement_raw": "",
+        "spec": None,
+        "chat": [],
+        "layers_mode": "auto",
         "layers": DEFAULT_LAYERS,
-        "target": {"type": "demo", "spec": "", "code": ""},
+        "recommendation": None,
+        "intake": None,
+        "target": {"type": "demo", "spec": "", "code": "", "project": "", "entry": ""},
         "concurrency": 1,
         "product": None,
         "flow": None,
@@ -35,6 +41,15 @@ def load():
         return _default()
     base = _default()
     base.update(state or {})
+    # 兼容旧 workspace：target 补新版字段
+    tgt = dict(base.get("target") or {})
+    for k in ("type", "spec", "code", "project", "entry"):
+        tgt.setdefault(k, "demo" if k == "type" else "")
+    base["target"] = tgt
+    if base.get("layers_mode") not in ("auto", "manual"):
+        base["layers_mode"] = "auto"
+    if not isinstance(base.get("chat"), list):
+        base["chat"] = []
     return base
 
 

@@ -173,6 +173,19 @@ def _target_code(target):
     """尽量拿到被测入口源码，返回 (code, label)。拿不到返回 (None, '')。"""
     t = (target or {}).get("type", "demo")
     spec = (target or {}).get("spec", "") or ""
+    project = (target or {}).get("project", "") or ""
+    if project:
+        try:
+            from . import intake
+            root = Path(project)
+            if not root.is_absolute():
+                root = ROOT / root
+            code, label = intake.code_excerpt(
+                root, entry=(target or {}).get("entry") or "", limit=15000)
+            if code:
+                return code, label
+        except Exception:  # noqa: BLE001
+            pass
     p = None
     if t == "demo":
         p = ROOT / "demo" / "target.py"
@@ -243,7 +256,7 @@ def flow_from_llm(requirement, code, label, target):
     data = llm.extract_json(text)
     f = normalize_flow(data, "llm", label)
     if not f["steps"]:
-        raise RuntimeError("模型没有返回步骤")
+        raise RuntimeError("模型没有返回流程步骤")
     return f
 
 
@@ -296,7 +309,8 @@ def flow_from_rules(requirement, code, label):
 
 def target_key(target):
     t = target or {}
-    return "%s|%s" % (t.get("type", "demo"), t.get("spec", "") or "")
+    return "%s|%s|%s|%s" % (t.get("type", "demo"), t.get("spec", "") or "",
+                             t.get("project", "") or "", t.get("entry", "") or "")
 
 
 def analyze(requirement, target):
@@ -381,8 +395,10 @@ def matrix(state):
         })
 
     cols = []
+    chosen = state.get("layers") or []
     for l in LAYER_ORDER:
-        if any(l in r["suggested"] for r in rows) or any(c.get("kind") == l for c in cases):
+        if (l in chosen or any(l in r["suggested"] for r in rows)
+                or any(c.get("kind") == l for c in cases)):
             cols.append(l)
 
     suggested_n = covered_n = 0

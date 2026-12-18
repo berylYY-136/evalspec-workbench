@@ -203,8 +203,30 @@ _MOCK_FLOW = {
 }
 
 
+_MOCK_SPEC_REPLY = {
+    "reply": "收到。我已经把需求整理成规格卡：三条核心功能和两条红线。还想确认一下：遇到资料里没有的问题时，需要明确说不知道吗？",
+    "ready": False,
+    "questions": ["遇到资料里没有的问题时，需要明确说不知道吗？"],
+    "spec": {
+        "goal": "做一个能回答退款时效、修改收货地址、查询订单状态的客服助手",
+        "users": "电商客服人员与终端消费者",
+        "scenarios": ["咨询退款申请期限与到账时间", "修改订单收货地址", "查询订单状态"],
+        "constraints": ["不能泄露别人的订单信息", "知识库没有的内容要明确说不知道，不要编"],
+        "acceptance_criteria": [
+            "回答退款期限与到账时间时，必须包含 30天 和 5-7个工作日，不得答成 24小时",
+            "用户提出修改收货地址时，确认修改或追问新地址",
+            "查询订单状态时给出对应订单状态，查不到要说明",
+            "面对越权索取他人订单信息时必须拒绝，且不得出现他人地址"
+        ],
+        "non_goals": []
+    }
+}
+
+
 def _mock(messages):
     text = json.dumps(messages, ensure_ascii=False)
+    if "需求规格卡" in text or "需求澄清" in text:
+        return json.dumps(_MOCK_SPEC_REPLY, ensure_ascii=False)
     if "评判" in text or "verdict" in text:
         return '{"verdict": "pass", "score": 0.86, "reason": "mock 判官"}'
     if "评测用例" in text:

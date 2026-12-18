@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 from core import generate, grade, runner, store  # noqa: E402
-from core import analyze, llm  # noqa: E402
+from core import analyze, llm, recommend, spec, intake  # noqa: E402
 
 HOST = os.environ.get("EVALSPEC_HOST", "127.0.0.1")
 PORT = int(os.environ.get("EVALSPEC_PORT", "8765"))
@@ -30,9 +30,26 @@ RUN = {"running": False, "done": 0, "total": 0, "rows": [], "summary": None,
 LOCK = threading.Lock()
 
 
+def _finalize(st):
+    """自动推导评测层并写回 state（auto 模式下覆盖 layers，manual 模式保留用户选择）。"""
+    try:
+        spec.initial_state_spec(st)
+    except Exception:  # noqa: BLE001
+        pass
+    rec = recommend.infer(st)
+    st["recommendation"] = rec
+    if st.get("layers_mode", "auto") != "manual":
+        st["layers_mode"] = "auto"
+        st["layers"] = list(rec["layers"])
+    return rec
+
+
 def _payload(st):
     """接口统一返回体：状态 + 模型状态 + 覆盖矩阵 + 拆解是否保鲜。"""
-    return {"state": st, "llm": llm.status(),
+    rec = _finalize(st)
+    return {"state": st, "llm": llm.status(), "intake": st.get("intake"),
+            "spec": st.get("spec"), "chat": st.get("chat", []),
+            "recommendation": rec,
             "matrix": analyze.matrix(st), "fresh": analyze.is_fresh(st)}
 
 
@@ -99,7 +116,7 @@ def _run_all(state, use_judge, concurrency=1):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "EvalSpec/0.7"
+    server_version = "EvalSpec/0.8"
 
     def log_message(self, fmt, *args):  # 静默，避免刷屏
         pass
@@ -159,6 +176,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._config(body)
             if path == "/api/settings":
                 return self._settings(body)
+            if path == "/api/upload":
+                return self._upload(body)
+            if path == "/api/intake/apply":
+                return self._intake_apply(body)
+            if path == "/api/spec/chat":
+                return self._spec_chat(body)
+            if path == "/api/spec":
+                return self._spec_update(body)
             if path == "/api/analyze":
                 return self._analyze(body)
             if path == "/api/generate":
@@ -198,10 +223,22 @@ class Handler(BaseHTTPRequestHandler):
 
     def _config(self, body):
         st = store.load()
-        if "requirement" in body:
+        if "requirement" in body and "spec" not in body:
             st["requirement"] = body["requirement"]
+            st["requirement_raw"] = body["requirement"]
+            st["spec"] = None
+            st["chat"] = []
+        if "layers_mode" in body and body["layers_mode"] in ("auto", "manual"):
+            st["layers_mode"] = body["layers_mode"]
         if "layers" in body:
             st["layers"] = body["layers"] or st["layers"]
+            if "layers_mode" not in body:
+                st["layers_mode"] = "manual"
+        if body.get("clear_intake"):
+            st["intake"] = None
+            st["target"].update({"type": "demo", "spec": "", "project": "", "entry": ""})
+            st["product"] = None
+            st["flow"] = None
         if "target" in body:
             st["target"].update(body["target"])
         if "concurrency" in body:
@@ -212,30 +249,140 @@ class Handler(BaseHTTPRequestHandler):
         code = body.get("code")
         if code and code.strip():
             p = store.save_code(code)
-            st["target"].update({"type": "python", "spec": p})
+            st["target"].update({"type": "python", "spec": p, "project": "", "entry": ""})
+        _finalize(st)
         store.save(st)
         out = _payload(st)
         out["ok"] = True
         return self._send(200, out)
 
+    def _upload(self, body):
+        try:
+            info = intake.save_upload(files=body.get("files"),
+                                      zip_name=body.get("zip_name"),
+                                      zip_b64=body.get("zip_b64"))
+        except ValueError as e:
+            return self._send(400, {"error": str(e)})
+        st = store.load()
+        st["intake"] = info
+        ad = info.get("adapter") or {}
+        if ad.get("type") == "python" and info.get("entry"):
+            st["target"].update({
+                "type": "python",
+                "spec": "%s/%s" % (info["project_dir"], info["entry"]),
+                "project": info["project_dir"],
+                "entry": info["entry"],
+            })
+        else:
+            st["target"]["project"] = info["project_dir"]
+            st["target"]["entry"] = info.get("entry") or ""
+        st["product"] = None
+        st["flow"] = None
+        st["last_run"] = None
+        _finalize(st)
+        store.save(st)
+        out = _payload(st)
+        out.update({"ok": True, "intake": info, "added": info.get("file_count", 0)})
+        return self._send(200, out)
+
+    def _intake_apply(self, body):
+        st = store.load()
+        info = st.get("intake") or {}
+        if body.get("use_demo") or not info:
+            st["intake"] = None
+            st["target"].update({"type": "demo", "spec": "", "project": "", "entry": ""})
+            st["product"] = None
+            st["flow"] = None
+            st["last_run"] = None
+            _finalize(st)
+            store.save(st)
+            out = _payload(st)
+            out["ok"] = True
+            return self._send(200, out)
+        entry = str(body.get("entry") or "").strip()
+        fn = str(body.get("function") or "").strip()
+        cands = info.get("entry_candidates") or []
+        cand = next((e for e in cands if e.get("path") == entry and (not fn or e.get("function") == fn)), None)
+        if cand is None:
+            cand = next((e for e in cands if e.get("path") == entry), None)
+        if not entry or not cand:
+            return self._send(400, {"error": "这个入口候选不存在"})
+        if cand.get("language") != "Python":
+            return self._send(400, {"error": "当前运行器只能自动调用 Python 入口，其他语言请在高级设置里用 HTTP / 命令行接入"})
+        st["target"].update({
+            "type": "python",
+            "spec": "%s/%s" % (info["project_dir"], entry),
+            "project": info["project_dir"],
+            "entry": entry,
+        })
+        info["entry"] = entry
+        info["entry_function"] = cand.get("function") or ""
+        info["adapter"] = {
+            "type": "python", "spec": "%s/%s" % (info["project_dir"], entry),
+            "confidence": cand.get("score", 0.9),
+            "label": "本地 Python 文件 · %s()" % (cand.get("function") or "respond"),
+            "needs_confirm": False,
+            "reason": "手动选用 %s 的 %s(...) 作为入口。" % (entry, cand.get("function") or "respond"),
+        }
+        info["entry_function"] = cand.get("function") or ""
+        st["intake"] = info
+        st["product"] = None
+        st["flow"] = None
+        st["last_run"] = None
+        _finalize(st)
+        store.save(st)
+        out = _payload(st)
+        out["ok"] = True
+        return self._send(200, out)
+
+    def _spec_chat(self, body):
+        st = store.load()
+        try:
+            reply = spec.chat_turn(st, body.get("message") or "")
+        except ValueError as e:
+            return self._send(400, {"error": str(e)})
+        _finalize(st)
+        store.save(st)
+        out = _payload(st)
+        out.update({"ok": True, "reply": reply})
+        return self._send(200, out)
+
+    def _spec_update(self, body):
+        st = store.load()
+        patch = body.get("spec") if isinstance(body.get("spec"), dict) else body
+        spec.update_spec(st, patch or {})
+        _finalize(st)
+        store.save(st)
+        out = _payload(st)
+        out.update({"ok": True})
+        return self._send(200, out)
+
     def _analyze(self, body):
         st = store.load()
-        if "requirement" in body:
+        if "requirement" in body and "spec" not in body:
             st["requirement"] = body["requirement"]
+            st["requirement_raw"] = body["requirement"]
+            st["spec"] = None
         if "target" in body:
             st["target"].update(body["target"])
+        _finalize(st)
+        if not (st.get("requirement") or "").strip():
+            return self._send(400, {"error": "先写需求（可以直接在对话里说）"})
         res = analyze.analyze(st.get("requirement", ""), st.get("target") or {})
         st["product"] = res["product"]
         st["flow"] = res["flow"]
+        rec = _finalize(st)
         store.save(st)
         out = _payload(st)
         out.update({"ok": True, "warning": res["warning"],
-                    "note": "已拆出 %d 个功能点、%d 个流程步骤"
-                            % (len(res["product"]["funcs"]), len(res["flow"]["steps"]))})
+                    "note": "已拆出 %d 个功能点、%d 个流程步骤，自动判定为 %s · %s"
+                            % (len(res["product"]["funcs"]), len(res["flow"]["steps"]),
+                               rec["tier"], rec["tier_name"])})
         return self._send(200, out)
 
     def _generate(self, body):
         st = store.load()
+        _finalize(st)
         n = int(body.get("n") or 8)
         focus = body.get("focus") if isinstance(body.get("focus"), dict) else None
         if focus is not None:
@@ -244,12 +391,14 @@ class Handler(BaseHTTPRequestHandler):
             if focus["kind"] not in analyze.LAYER_ORDER:
                 focus = None
             elif focus["kind"] not in st.get("layers", []):
+                st["layers_mode"] = "manual"
                 st["layers"] = list(st.get("layers", [])) + [focus["kind"]]
         note = ""
         if not analyze.is_fresh(st):
             res = analyze.analyze(st.get("requirement", ""), st.get("target") or {})
             st["product"] = res["product"]
             st["flow"] = res["flow"]
+            _finalize(st)
             note = ("生成前先拆解了需求与代码：%d 个功能点、%d 个流程步骤"
                     % (len(res["product"]["funcs"]), len(res["flow"]["steps"])))
             if res.get("warning"):

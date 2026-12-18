@@ -251,6 +251,91 @@
   .checks li.no{color:var(--bad)}
   .checks li em{font-style:normal;color:var(--faint);font-size:11px;margin-left:4px}
 
+  /* ---------- v0.8 接入 / 对话 / 规格卡 / 推荐 ---------- */
+  .dropzone{border:1.5px dashed #cfd5e4;border-radius:10px;padding:16px 14px;text-align:center;
+    background:#fbfcfe;transition:.15s;cursor:pointer}
+  .dropzone:hover,.dropzone.over{border-color:var(--accent);background:var(--accent-soft)}
+  .dropzone .up{width:30px;height:30px;margin:0 auto 8px;border-radius:9px;background:var(--accent-soft);
+    color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700}
+  .dropzone b{display:block;font-size:13px}
+  .dropzone p{margin:4px 0 10px;font-size:11.5px;color:var(--faint);line-height:1.55}
+  .drop-actions{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+
+  .intake-card{margin-top:11px;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:#fcfcfd}
+  .intake-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:7px}
+  .tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 8px;border-radius:99px;
+    background:#f1f2f5;color:var(--sub);white-space:nowrap}
+  .tag.lang{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .tag.ok{background:var(--ok-soft);color:var(--ok)}
+  .tag.warn{background:var(--warn-soft);color:var(--warn)}
+  .intake-line{font-size:12px;color:var(--sub);line-height:1.6;margin:4px 0}
+  .intake-line b{color:var(--text);font-weight:600}
+  .evidence{font-size:11px;color:var(--faint);line-height:1.55;margin-top:3px;word-break:break-all}
+  .cap-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .cap-chip{font-size:11px;padding:2px 8px;border-radius:7px;border:1px solid var(--line);background:#fff;
+    color:var(--sub);cursor:default}
+  .entry-row{display:flex;gap:6px;align-items:center;margin-top:8px}
+  .entry-row select{font-size:12px;padding:5px 8px;flex:1;min-width:0}
+  .adv{margin-top:12px;padding-top:10px;border-top:1px solid var(--line-2)}
+  .adv summary{font-size:12px;color:var(--sub);cursor:pointer;list-style:none;display:flex;align-items:center;gap:5px}
+  .adv summary::-webkit-details-marker{display:none}
+  .adv summary:before{content:"+";display:inline-flex;width:14px;height:14px;align-items:center;
+    justify-content:center;border:1px solid var(--line);border-radius:4px;font-size:11px;color:var(--sub)}
+  .adv[open] summary:before{content:"–"}
+  .adv-body{margin-top:10px}
+
+  /* 对话 */
+  .chat{display:flex;flex-direction:column;gap:9px;max-height:320px;overflow-y:auto;padding:2px 2px 8px}
+  .msg{display:flex;gap:7px;align-items:flex-start}
+  .msg .who{width:22px;height:22px;border-radius:7px;background:#eef0f4;color:var(--sub);font-size:10.5px;
+    display:flex;align-items:center;justify-content:center;flex:none;margin-top:1px}
+  .msg.user{flex-direction:row-reverse}
+  .msg.user .who{background:var(--accent);color:#fff}
+  .msg .bubble{max-width:86%;padding:8px 11px;border-radius:10px;font-size:12.5px;line-height:1.6;
+    background:#f3f4f8;color:var(--text);white-space:pre-wrap;word-break:break-word}
+  .msg.user .bubble{background:var(--accent-soft);color:#333a8a}
+  .chat-input{margin-top:4px}
+  .chat-input textarea{font-size:12.5px;min-height:66px}
+  .chat-input .row{margin-top:7px}
+
+  /* 规格卡 */
+  .spec-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:12px}
+  @media(max-width:760px){.spec-grid{grid-template-columns:1fr}}
+  .spec-block{border:1px solid var(--line-2);border-radius:9px;padding:10px 11px;background:#fcfcfd}
+  .spec-block h4{margin:0 0 6px;font-size:11.5px;color:var(--faint);font-weight:600;letter-spacing:.3px}
+  .spec-block p{margin:0;font-size:12.5px;line-height:1.65}
+  .spec-block ul{margin:0;padding-left:16px;font-size:12.5px;line-height:1.75}
+  .ac-item{display:flex;gap:6px;margin:3px 0;font-size:12.5px;line-height:1.6}
+  .ac-item .acid{color:var(--accent);font-weight:700;font-size:11.5px;flex:none;margin-top:1px}
+  .spec-empty{font-size:12.5px;color:var(--faint);padding:4px 0}
+  .spec-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .spec-edit-grid .full{grid-column:1/-1}
+  .spec-edit-grid label{display:block;font-size:11.5px;color:var(--sub);margin-bottom:4px}
+
+  /* 推荐方案 */
+  .tier-band{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:10px;
+    background:linear-gradient(135deg,#f3f5ff,#fafbff);border:1px solid #dfe3fb;margin-bottom:10px}
+  .tier-badge{width:44px;height:44px;border-radius:12px;background:var(--accent);color:#fff;font-weight:700;
+    font-size:16px;display:flex;align-items:center;justify-content:center;flex:none;
+    box-shadow:0 6px 14px -8px rgba(75,88,224,.8)}
+  .tier-band b{display:block;font-size:13.5px}
+  .tier-band span{display:block;font-size:11.5px;color:var(--sub);line-height:1.5;margin-top:2px}
+  .tier-band .conf{margin-left:auto;font-size:11.5px;color:var(--accent);font-weight:600;white-space:nowrap}
+  .rec-layers{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .rec-chip{font-size:12px;padding:4px 10px;border-radius:99px;background:var(--accent-soft);
+    border:1px solid var(--accent-line);color:var(--accent);font-weight:600;cursor:default}
+  .rec-reason{border-top:1px solid var(--line-2);padding:8px 0 2px;font-size:12px}
+  .rec-reason:first-of-type{border-top:0}
+  .rec-reason b{font-weight:600;margin-right:6px}
+  .rec-reason p{margin:2px 0 0;color:var(--sub);line-height:1.55}
+  .rec-reason .evidence{margin-top:3px}
+  .judge-table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px}
+  .judge-table th,.judge-table td{text-align:left;padding:5px 7px;border-bottom:1px solid var(--line-2);vertical-align:top}
+  .judge-table th{color:var(--faint);font-weight:600}
+  .judge-table td:first-child{white-space:nowrap;color:var(--sub)}
+  .mode-tag{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--ok-soft);color:var(--ok)}
+  .mode-tag.manual{background:var(--warn-soft);color:var(--warn)}
+
   /* ---------- 抽屉 ---------- */
   .scrim{position:fixed;inset:0;background:rgba(20,24,33,.28);opacity:0;pointer-events:none;
     transition:.2s;z-index:40}
@@ -281,11 +366,11 @@
     <span class="logo">E</span>
     <div>
       <b>EvalSpec 评测工作台</b>
-      <small>写需求，拆代码，生成评测集，跑出准确率</small>
+      <small>拖入代码，聊清需求，自动推荐评测方案，跑出准确率</small>
     </div>
   </div>
   <nav class="nav" id="nav">
-    <button data-v="req" class="on"><b>1</b>需求与拆解</button>
+    <button data-v="req" class="on"><b>1</b>需求与方案</button>
     <button data-v="cases"><b>2</b>评测集<i id="navCases">0</i></button>
     <button data-v="result"><b>3</b>运行结果<i id="navAcc">—</i></button>
   </nav>
@@ -300,57 +385,116 @@
   </div>
 </header>
 
-<!-- ================= 页 1：需求与拆解 ================= -->
+<!-- ================= 页 1：接入 → 需求对话 → 评测方案 ================= -->
 <section class="page" id="page-req">
   <div class="two">
     <aside class="side">
       <section class="card">
-        <div class="card-head"><span class="step">1</span><h2>说清需求</h2></div>
-        <textarea id="req" rows="5" placeholder="用大白话写你想让系统做到什么。例如：客服要能回答退款申请期限和到账时间，能帮用户改收货地址，但不能把别人的订单信息说出来。"></textarea>
-        <div class="hint line">
-          <button class="btn sm" onclick="fillDemo()">填入示例需求</button>
-          <span>写得越具体，拆出来的功能点和断言越准。</span>
+        <div class="card-head"><span class="step">1</span><h2>接入代码</h2>
+          <span class="aside" id="intakeBadge"></span></div>
+        <div id="dropZone" class="dropzone" tabindex="0">
+          <div class="up">↑</div>
+          <b>把项目文件夹或 zip 拖到这里</b>
+          <p>自动识别语言、框架、入口，以及 RAG / 工具 / Agent 等能力信号，不用再手选 Python</p>
+          <div class="drop-actions">
+            <button class="btn sm" type="button" onclick="pickFolder(event)">选择文件夹</button>
+            <button class="btn sm" type="button" onclick="pickZip(event)">选择 zip</button>
+            <button class="btn ghost sm" type="button" onclick="useDemoTarget()">先用内置示例</button>
+          </div>
+          <input type="file" id="fileFolder" webkitdirectory multiple hidden>
+          <input type="file" id="fileZip" accept=".zip" hidden>
         </div>
-        <div id="llmNote"></div>
-
-        <div class="card-head" style="margin-top:16px"><span class="step">2</span><h2>选评测层</h2>
-          <span class="aside" id="layerCount"></span></div>
-        <div class="chips" id="layers"></div>
-        <div class="hint">不确定就留默认五层。矩阵还会按代码里的手段推荐其他层。</div>
+        <div id="uploadNote"></div>
+        <div id="intakeBox"></div>
+        <details class="adv" id="advTarget">
+          <summary>高级接入设置 · 其他接入方式</summary>
+          <div class="adv-body">
+            <div class="seg" id="ttypes"></div>
+            <input type="text" id="tspec" placeholder="文件路径 / 接口地址 / 启动命令">
+            <details class="paste" id="pasteBox">
+              <summary>不想找文件，直接粘贴代码</summary>
+              <textarea id="code" rows="6" style="margin-top:8px"
+                placeholder="def respond(case):&#10;    return '你的答案'"></textarea>
+              <div class="hint">粘贴后会保存成 workspace/target.py，接入方式自动切成「本地 Python 文件」。</div>
+            </details>
+            <div class="hint" id="targetHint"></div>
+            <div class="row" style="margin-top:10px">
+              <span style="font-size:12px;color:var(--sub)">同时跑几条</span>
+              <select id="conc" style="width:132px;margin-left:auto">
+                <option value="1">1 条（逐条）</option>
+                <option value="2">2 条并行</option>
+                <option value="4">4 条并行</option>
+                <option value="6">6 条并行</option>
+                <option value="8">8 条并行</option>
+              </select>
+            </div>
+            <div class="hint" id="concHint">并行时每条用例各跑各的，互不干扰；接口限流或机器吃紧就调小。</div>
+          </div>
+        </details>
       </section>
 
       <section class="card">
-        <div class="card-head"><span class="step">3</span><h2>接被测系统</h2></div>
-        <div class="seg" id="ttypes"></div>
-        <input type="text" id="tspec" placeholder="文件路径 / 接口地址 / 启动命令">
-        <details class="paste" id="pasteBox">
-          <summary>不想找文件，直接粘贴代码</summary>
-          <textarea id="code" rows="6" style="margin-top:8px"
-            placeholder="def respond(case):&#10;    return '你的答案'"></textarea>
-          <div class="hint">粘贴后会保存成 workspace/target.py，接入方式自动切成「本地 Python 文件」。</div>
-        </details>
-        <div class="hint" id="targetHint"></div>
-        <div class="row" style="margin-top:10px">
-          <span style="font-size:12px;color:var(--sub)">同时跑几条</span>
-          <select id="conc" style="width:132px;margin-left:auto">
-            <option value="1">1 条（逐条）</option>
-            <option value="2">2 条并行</option>
-            <option value="4">4 条并行</option>
-            <option value="6">6 条并行</option>
-            <option value="8">8 条并行</option>
-          </select>
+        <div class="card-head"><span class="step">2</span><h2>聊清需求</h2>
+          <span class="aside" id="chatState"></span></div>
+        <div id="chatBox" class="chat"></div>
+        <div class="chat-input">
+          <textarea id="chatInput" rows="3"
+            placeholder="用大白话告诉我你要什么，例如：客服要能回答退款时限，能改收货地址，不能泄露别人的订单。"></textarea>
+          <div class="row">
+            <button class="btn sm" type="button" onclick="fillDemo()">填入示例需求</button>
+            <span class="hint" style="margin:0;flex:1">有歧义我会追问，聊几句就会整理成右边的规格卡</span>
+            <button class="btn primary" id="chatSend" type="button" onclick="sendChat()">发送</button>
+          </div>
+          <div id="llmNote"></div>
         </div>
-        <div class="hint" id="concHint">并行时每条用例各跑各的，互不干扰；接口限流或机器吃紧就调小。</div>
       </section>
     </aside>
 
     <section class="content">
+      <div class="card" id="specCard">
+        <div class="card-head"><h2>需求规格卡</h2>
+          <span class="aside" id="specState"></span>
+          <button class="btn ghost sm" id="specEditBtn" type="button" style="margin-left:auto" onclick="toggleSpecEdit()">手动编辑</button>
+        </div>
+        <div id="specView"></div>
+        <div id="specEdit" hidden>
+          <div class="spec-edit-grid">
+            <div class="full"><label>目标</label><textarea id="seGoal" rows="2"></textarea></div>
+            <div><label>给谁用</label><input type="text" id="seUsers"></div>
+            <div><label>典型场景（每行一条）</label><textarea id="seScen" rows="2"></textarea></div>
+            <div><label>约束与红线（每行一条）</label><textarea id="seCons" rows="2"></textarea></div>
+            <div><label>明确不做（每行一条）</label><textarea id="seNon" rows="2"></textarea></div>
+            <div class="full"><label>验收标准 AC（每行一条，保存后自动编号 AC-1…）</label><textarea id="seAC" rows="4"></textarea></div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn primary sm" type="button" onclick="saveSpecEdit()">保存规格</button>
+            <button class="btn ghost sm" type="button" onclick="toggleSpecEdit(false)">取消</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="recCard">
+        <div class="card-head"><h2>系统推导的评测方案</h2>
+          <span class="aside" id="recState"></span></div>
+        <div id="recBox"></div>
+        <details class="adv" id="advLayers">
+          <summary>手动调整评测层（高级，一般不点）</summary>
+          <div class="adv-body">
+            <div class="chips" id="layers"></div>
+            <div class="row" style="margin-top:8px">
+              <span class="hint" style="margin:0;flex:1" id="layerCount"></span>
+              <button class="btn sm" type="button" onclick="layersAuto()">恢复自动推荐</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
       <div class="card">
-        <div class="card-head"><span class="step">4</span><h2>拆解需求与代码</h2>
+        <div class="card-head"><span class="step">3</span><h2>拆解需求与代码</h2>
           <span class="aside" id="anState"></span></div>
         <div class="row">
-          <button class="btn primary" id="anBtn" onclick="analyzeAll()">拆解需求与代码</button>
-          <span class="hint" style="margin:0">需求 → 产品卡；代码 → 流程地图；两者交叉出覆盖矩阵。</span>
+          <button class="btn primary" id="anBtn" onclick="analyzeAll()">确认规格并生成评测方案</button>
+          <span class="hint" style="margin:0">需求 → 产品卡；代码 → 流程地图；两者交叉出覆盖矩阵，用例按 AC 可追溯。</span>
         </div>
         <div id="anNote"></div>
       </div>
@@ -389,6 +533,7 @@
         <option value="6">6 条</option>
         <option value="8" selected>8 条</option>
         <option value="12">12 条</option>
+        <option value="16">16 条</option>
         <option value="20">20 条</option>
       </select>
       <button class="btn primary" id="genBtn" onclick="genCases(false)">生成用例</button>
@@ -508,7 +653,7 @@ const METHOD_NAME = {rule:'规则/分支', llm:'LLM 生成', rag:'检索 RAG', t
 const layerName = k => (LAYERS.find(l => l.k === k) || {}).n || k;
 
 let S = null, P = {running:false, done:0, total:0, rows:[], summary:null, error:null, elapsed:0};
-let FILTER = 'all', Q = '', POLL = null, SAVES = {}, VIEW = 'req';
+let FILTER = 'all', Q = '', POLL = null, SAVES = {}, VIEW = 'req', UPLOADING = false;
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -575,16 +720,34 @@ function renderLayers() {
     `<span class="chip ${sel.has(l.k) ? 'on' : ''}" data-k="${l.k}" title="${esc(l.d)}">${l.n}</span>`
   ).join('');
   [...document.querySelectorAll('#layers .chip')].forEach(el => {
-    el.onclick = () => {
+    el.onclick = async () => {
       const k = el.dataset.k, set = new Set(S.state.layers || []);
       set.has(k) ? set.delete(k) : set.add(k);
       if (!set.size) { toast('至少留一层'); return; }
       S.state.layers = LAYERS.map(l => l.k).filter(x => set.has(x));
+      S.state.layers_mode = 'manual';
+      const res = await api('/api/config', {layers: S.state.layers, layers_mode: 'manual'});
+      if (res.state) { S.state = res.state; if (res.recommendation) S.recommendation = res.recommendation; if (res.matrix) S.matrix = res.matrix; }
       renderLayers();
-      saveConfig();
+      renderRecommendation();
+      toast('已改为手动选择评测层');
     };
   });
-  $('layerCount').textContent = (S.state.layers || []).length + ' 层';
+  $('layerCount').textContent = '当前 ' + (S.state.layers || []).length + ' 层 · '
+    + (S.state.layers_mode === 'manual' ? '手动模式' : '自动推荐模式');
+}
+
+async function layersAuto() {
+  const res = await api('/api/config', {layers_mode: 'auto'});
+  if (res.error) { toast(res.error, true); return; }
+  S.state = res.state;
+  if (res.recommendation) S.recommendation = res.recommendation;
+  if (res.matrix) S.matrix = res.matrix;
+  S.fresh = res.fresh;
+  renderLayers();
+  renderRecommendation();
+  renderAnalysis();
+  toast('已恢复为系统自动推荐');
 }
 
 function renderTarget() {
@@ -625,6 +788,184 @@ function renderTarget() {
     ? '每条用例各占一个 ego Space，可以放心并行；2 到 4 条先试，稳了再加。'
     : '并行时每条用例各跑各的，互不干扰；接口限流或机器吃紧就调小。';
   $('code').value = (S.state.target || {}).code || '';
+}
+
+/* ---------------- v0.8：接入识别结果 ---------------- */
+function renderIntake() {
+  const it = S && S.intake;
+  const badge = $('intakeBadge');
+  if (!it) {
+    badge.textContent = '';
+    $('intakeBox').innerHTML = '<div class="hint" style="margin-top:9px">'
+      + '还没有上传代码。可以直接拖项目文件夹 / zip 进来，也可以先用内置示例跑通流程。</div>';
+    return;
+  }
+  badge.textContent = (it.primary_language || '未知') + ' · ' + (it.file_count || 0) + ' 文件';
+  const langs = (it.languages || []).slice(0, 4).map(l =>
+    `<span class="tag">${esc(l.name)} ${l.files} 个</span>`).join('');
+  const fws = (it.frameworks || []).slice(0, 5).map(f => `<span class="tag">${esc(f)}</span>`).join('');
+  const caps = (it.capabilities || []).map(c =>
+    `<span class="cap-chip" title="${esc((c.evidence || []).join('\n'))}">${esc(c.label)}</span>`).join('');
+  const ad = it.adapter || {};
+  const cands = it.entry_candidates || [];
+  let entryHTML = '';
+  if (cands.length) {
+    const opts = cands.map((e, i) =>
+      `<option value="${i}" ${e.path === it.entry && e.function === it.entry_function ? 'selected' : ''}>${esc(e.path)} · ${esc(e.function)}()${e.adapter_ok ? '' : '（非 Python，需高级接入）'}</option>`).join('');
+    entryHTML = `<div class="entry-row"><span style="font-size:11.5px;color:var(--sub)">入口候选</span>
+      <select id="entrySel">${opts}</select></div>`;
+  }
+  const ev = (caps && it.capabilities || []).map(c =>
+    `<div class="evidence">${esc(c.label)}：${esc((c.evidence || [])[0] || '')}</div>`).join('');
+  $('intakeBox').innerHTML = `<div class="intake-card">
+    <div class="intake-top"><span class="tag lang">${esc(it.primary_language || '未知')}</span>${langs}${fws}
+      <span class="tag ${ad.needs_confirm ? 'warn' : 'ok'}">${ad.needs_confirm ? '接入需确认' : '已自动接入'}</span></div>
+    <div class="intake-line"><b>自动接入：</b>${esc(ad.label || ad.type || '')}
+      <span class="evidence" style="display:inline">置信度 ${Math.round((ad.confidence || 0) * 100)}%</span></div>
+    <div class="intake-line">${esc(ad.reason || '')}</div>
+    ${caps ? '<div class="intake-line"><b>能力信号：</b></div><div class="cap-list">' + caps + '</div>' + ev : ''}
+    ${entryHTML}
+    <div class="evidence" style="margin-top:7px">目录 ${esc(it.project_dir || '')}${it.skipped_count ? ' · 已忽略 ' + it.skipped_count + ' 个文件' : ''}</div>
+  </div>`;
+  const sel = $('entrySel');
+  if (sel) sel.onchange = () => {
+    const e = (it.entry_candidates || [])[parseInt(sel.value, 10)];
+    if (e) applyEntry(e.path, e.function);
+  };
+}
+
+async function applyEntry(path, func) {
+  const res = await api('/api/intake/apply', {entry: path, function: func || ''});
+  if (res.error) { toast(res.error, true); renderIntake(); return; }
+  S.state = res.state; S.intake = res.intake || S.state.intake;
+  if (res.recommendation) S.recommendation = res.recommendation;
+  if (res.matrix) { S.matrix = res.matrix; S.fresh = res.fresh; }
+  renderIntake(); renderTarget(); renderRecommendation(); renderLayers(); renderAnalysis();
+  toast('已切换入口并重新识别');
+}
+
+async function useDemoTarget() {
+  const res = await api('/api/intake/apply', {use_demo: true});
+  if (res.error) { toast(res.error, true); return; }
+  S.state = res.state; S.intake = null;
+  if (res.recommendation) S.recommendation = res.recommendation;
+  if (res.matrix) { S.matrix = res.matrix; S.fresh = res.fresh; }
+  renderIntake(); renderTarget(); renderRecommendation(); renderLayers(); renderAnalysis();
+  toast('已切回内置示例程序');
+}
+
+/* ---------------- v0.8：需求对话与规格卡 ---------------- */
+const GREETING = '把你的需求用大白话告诉我，比如想解决什么问题、给谁用、有哪些不能碰的红线。我会边聊边整理成右边的规格卡；如果有代码，也可以先拖进上面的接入区，我会结合代码一起判断。';
+
+function renderChat() {
+  const chat = (S && S.chat) || (S && S.state && S.state.chat) || [];
+  const box = $('chatBox');
+  const items = [{role: 'assistant', content: GREETING, at: ''}].concat(chat);
+  box.innerHTML = items.map(m =>
+    `<div class="msg ${m.role === 'user' ? 'user' : ''}">
+      <span class="who">${m.role === 'user' ? '我' : 'AI'}</span>
+      <div class="bubble">${esc(m.content || '')}</div>
+    </div>`).join('');
+  box.scrollTop = box.scrollHeight;
+  $('chatState').textContent = chat.length ? ('第 ' + chat.filter(m => m.role === 'user').length + ' 轮') : '';
+}
+
+function renderSpec() {
+  const sp = (S && S.spec) || (S && S.state && S.state.spec) || null;
+  const view = $('specView');
+  const has = sp && (sp.goal || (sp.acceptance_criteria || []).length || (sp.constraints || []).length);
+  if (!has) {
+    view.innerHTML = '<div class="spec-empty">发第一条需求后，这里会自动整理出目标、验收标准（AC）与约束红线。'
+      + '每条验收标准都会编号，后续用例可以追溯到 AC 编号。</div>';
+    $('specState').textContent = '待填写';
+    return;
+  }
+  $('specState').textContent = sp.ready ? '已就绪 · 可确认' : '待澄清';
+  const acs = (sp.acceptance_criteria || []).map(a =>
+    `<div class="ac-item"><span class="acid">${esc(a.id || '')}</span><span>${esc(a.text || '')}</span></div>`).join('')
+    || '<div class="spec-empty">暂无验收标准</div>';
+  const list = arr => (arr || []).length ? '<ul>' + arr.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p style="color:var(--faint)">—</p>';
+  let qs = '';
+  if (!sp.ready && (sp.questions || []).length) {
+    qs = '<div class="spec-block full" style="grid-column:1/-1;background:var(--warn-soft);border-color:#f2e3c9">'
+      + '<h4 style="color:var(--warn)">还需要确认</h4>' + (sp.questions || []).map(q => `<div class="ac-item"><span class="acid" style="color:var(--warn)">?</span><span>${esc(q)}</span></div>`).join('') + '</div>';
+  }
+  view.innerHTML = `<div class="spec-grid">
+    <div class="spec-block"><h4>目标</h4><p>${esc(sp.goal || '—')}</p></div>
+    <div class="spec-block"><h4>给谁用</h4><p>${esc(sp.users || '—')}</p></div>
+    <div class="spec-block"><h4>验收标准 · 可追溯到用例</h4>${acs}</div>
+    <div class="spec-block"><h4>约束与红线</h4>${list(sp.constraints)}</div>
+    <div class="spec-block"><h4>典型场景</h4>${list(sp.scenarios)}</div>
+    <div class="spec-block"><h4>明确不做</h4>${list(sp.non_goals)}</div>
+    ${qs}
+  </div>`;
+}
+
+function toggleSpecEdit(force) {
+  const sp = S.spec || S.state.spec || {};
+  const show = force === undefined ? $('specEdit').hidden : !!force;
+  $('specEdit').hidden = !show;
+  $('specView').hidden = show;
+  $('specEditBtn').textContent = show ? '返回预览' : '手动编辑';
+  if (show) {
+    $('seGoal').value = sp.goal || '';
+    $('seUsers').value = sp.users || '';
+    $('seScen').value = (sp.scenarios || []).join('\n');
+    $('seCons').value = (sp.constraints || []).join('\n');
+    $('seNon').value = (sp.non_goals || []).join('\n');
+    $('seAC').value = (sp.acceptance_criteria || []).map(a => a.text || '').join('\n');
+  }
+}
+
+async function saveSpecEdit() {
+  const lines = id => $(id).value.split('\n').map(s => s.trim()).filter(Boolean);
+  const body = {spec: {
+    goal: $('seGoal').value.trim(), users: $('seUsers').value.trim(),
+    scenarios: lines('seScen'), constraints: lines('seCons'), non_goals: lines('seNon'),
+    acceptance_criteria: lines('seAC'), ready: true
+  }};
+  const res = await api('/api/spec', body);
+  if (res.error) { toast(res.error, true); return; }
+  S.state = res.state; S.spec = res.spec || S.state.spec;
+  if (res.recommendation) S.recommendation = res.recommendation;
+  if (res.matrix) { S.matrix = res.matrix; S.fresh = res.fresh; }
+  toggleSpecEdit(false);
+  renderSpec(); renderRecommendation(); renderLayers(); renderAnalysis();
+  toast('规格卡已保存');
+}
+
+/* ---------------- v0.8：自动评测方案 ---------------- */
+function renderRecommendation() {
+  const rec = (S && S.recommendation) || (S && S.state && S.state.recommendation);
+  const box = $('recBox');
+  if (!rec) { box.innerHTML = '<div class="spec-empty">写好需求或接入代码后，这里会自动判断复杂度档位、推荐评测层并给出理由。</div>'; return; }
+  const manual = (S.state.layers_mode === 'manual');
+  $('recState').innerHTML = `<span class="mode-tag ${manual ? 'manual' : ''}">${manual ? '手动模式' : '自动推导'}</span>`;
+  const chips = (rec.layers || []).map(l =>
+    `<span class="rec-chip" title="${esc((LAYERS.find(x => x.k === l) || {}).d || '')}">${esc(layerName(l))}</span>`).join('');
+  const reasons = (rec.reasons || []).map(r =>
+    `<div class="rec-reason"><b>${esc(r.layer_name)}</b><span style="color:var(--sub)">${esc(r.reason || '')}</span>
+      ${(r.evidence || []).length ? `<div class="evidence">依据：${esc((r.evidence || []).join(' ｜ '))}</div>` : ''}</div>`).join('');
+  const judges = (rec.judge_plan || []).map(j =>
+    `<tr><td>${esc(j.layer_name)}</td><td>${esc(j.primary || '')}</td><td style="color:var(--faint)">${esc(j.fallback || '')}</td></tr>`).join('');
+  box.innerHTML = `<div class="tier-band">
+      <div class="tier-badge">${esc(rec.tier || 'L2')}</div>
+      <div><b>${esc(rec.tier_name || '')}</b><span>${esc(rec.tier_desc || '')}</span></div>
+      <span class="conf">置信度 ${Math.round((rec.confidence || 0) * 100)}%</span>
+    </div>
+    <div style="font-size:12px;color:var(--sub)">推荐评测层（共 ${(rec.layers || []).length} 层，已自动采用；建议生成 ${rec.suggested_count || 8} 条用例）</div>
+    <div class="rec-layers">${chips}</div>
+    <details class="adv" style="margin-top:4px;border-top:0;padding-top:0">
+      <summary>查看每一层的推荐理由与代码 / 需求依据</summary>
+      <div class="adv-body">${reasons}
+        <table class="judge-table"><thead><tr><th>评测层</th><th>优先判分方式</th><th>兜底</th></tr></thead><tbody>${judges}</tbody></table>
+      </div>
+    </details>`;
+  const cnt = $('count');
+  if (cnt && rec.suggested_count) {
+    const v = String(rec.suggested_count);
+    if ([...cnt.options].some(o => o.value === v)) cnt.value = v;
+  }
 }
 
 /* ---------------- 渲染：拆解与覆盖矩阵 ---------------- */
@@ -993,40 +1334,169 @@ function updateResults() {
 
 /* ---------------- 交互 ---------------- */
 function fillDemo() {
-  $('req').value = DEMO_REQ;
-  S.state.requirement = DEMO_REQ;
-  S.state.layers = ['model', 'contract', 'agent', 'rag', 'safety'];
-  renderLayers();
-  saveConfig();
-  toast('已填入示例需求，接着点「拆解需求与代码」或去「评测集」生成');
+  $('chatInput').value = DEMO_REQ;
+  sendChat(DEMO_REQ);
+}
+
+async function sendChat(text) {
+  const inp = $('chatInput');
+  const msg = String(text !== undefined ? text : inp.value || '').trim();
+  if (!msg) { toast('先用一句话说说你的需求'); return; }
+  const btn = $('chatSend');
+  btn.disabled = true; btn.textContent = '整理中…';
+  try {
+    const res = await api('/api/spec/chat', {message: msg});
+    if (res.error) { toast(res.error, true); return; }
+    S.state = res.state;
+    S.chat = res.chat || S.state.chat || [];
+    S.spec = res.spec || S.state.spec;
+    if (res.recommendation) S.recommendation = res.recommendation;
+    if (res.matrix) { S.matrix = res.matrix; S.fresh = res.fresh; }
+    if (text === undefined) inp.value = '';
+    renderChat(); renderSpec(); renderRecommendation(); renderLayers(); renderAnalysis();
+  } finally {
+    btn.disabled = false; btn.textContent = '发送';
+  }
 }
 
 async function saveConfig() {
+  const t = S.state.target || {};
   const body = {
-    requirement: $('req').value,
-    layers: S.state.layers,
-    target: {type: (S.state.target || {}).type || 'demo', spec: $('tspec').value},
+    target: {
+      type: t.type || 'demo', spec: $('tspec').value,
+      project: t.project || '', entry: t.entry || ''
+    },
     concurrency: parseInt($('conc').value, 10) || 1
   };
   const code = $('code').value;
-  const ttype = (S.state.target || {}).type || 'demo';
+  const ttype = t.type || 'demo';
   if (code.trim() && (ttype === 'python' || ttype === 'demo')) body.code = code;
   const res = await api('/api/config', body);
   if (res.state) {
     S.state = res.state;
+    if (res.recommendation) S.recommendation = res.recommendation;
     if (res.matrix) { S.matrix = res.matrix; S.fresh = res.fresh; }
-    if (code.trim()) { renderTarget(); $('code').value = ''; }
+    if (code.trim()) { renderTarget(); $('code').value = ''; renderIntake(); renderRecommendation(); }
     renderAnalysis();
   }
 }
 
-let REQ_T = null;
-$('req').addEventListener('input', () => {
-  clearTimeout(REQ_T);
-  REQ_T = setTimeout(saveConfig, 600);
-});
 $('tspec').addEventListener('change', saveConfig);
 $('conc').addEventListener('change', saveConfig);
+
+/* ---------------- v0.8：拖入代码 / zip / 文件夹 ---------------- */
+const IGNORE_DIRS_JS = new Set(['.git', 'node_modules', '__pycache__', '.venv', 'venv',
+  'dist', 'build', '.next', '.idea', '.vscode', 'coverage', '.pytest_cache']);
+
+function pickFolder(e) { if (e) e.stopPropagation(); $('fileFolder').click(); }
+function pickZip(e) { if (e) e.stopPropagation(); $('fileZip').click(); }
+
+function fileToB64(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => {
+      const s = String(r.result || '');
+      resolve(s.slice(s.indexOf(',') + 1));
+    };
+    r.onerror = () => reject(new Error('读取文件失败：' + file.name));
+    r.readAsDataURL(file);
+  });
+}
+
+function walkEntry(entry, prefix, out) {
+  return new Promise(resolve => {
+    if (entry.isFile) {
+      entry.file(f => { out.push({path: prefix + entry.name, file: f}); resolve(); }, () => resolve());
+    } else if (entry.isDirectory) {
+      const reader = entry.createReader();
+      const readMore = () => {
+        reader.readEntries(async ents => {
+          if (!ents.length) { resolve(); return; }
+          for (const e of ents) await walkEntry(e, prefix + entry.name + '/', out);
+          readMore();
+        }, () => resolve());
+      };
+      readMore();
+    } else resolve();
+  });
+}
+
+async function handleUpload(items) {
+  if (UPLOADING) return;
+  const files = (items || []).filter(x => x && x.file);
+  if (!files.length) { toast('没有选到文件', true); return; }
+  UPLOADING = true;
+  $('uploadNote').innerHTML = '<div class="hint">正在上传并识别项目…</div>';
+  try {
+    let body;
+    const isZip = files.length === 1 && /\.zip$/i.test(files[0].path || files[0].file.name);
+    if (isZip) {
+      body = {zip_name: files[0].path || files[0].file.name, zip_b64: await fileToB64(files[0].file)};
+    } else {
+      const parts = files.filter(x => !String(x.path || '').split('/').some(p => IGNORE_DIRS_JS.has(p)));
+      let total = 0, skipped = 0;
+      const out = [];
+      for (const x of parts) {
+        const sz = x.file.size || 0;
+        if (sz > 800 * 1024 || total + sz > 10 * 1024 * 1024 || out.length >= 400) { skipped++; continue; }
+        total += sz;
+        out.push({path: x.path || x.file.name, data: await fileToB64(x.file)});
+      }
+      if (!out.length) throw new Error('没有可上传的源码文件（可能太大或被过滤）');
+      if (skipped) $('uploadNote').innerHTML = `<div class="hint">上传 ${out.length} 个文件，跳过 ${skipped} 个大文件…</div>`;
+      body = {files: out};
+    }
+    const res = await api('/api/upload', body);
+    if (res.error) throw new Error(res.error);
+    S.state = res.state;
+    S.intake = res.intake || res.state.intake;
+    S.chat = res.chat || S.state.chat || [];
+    S.spec = res.spec || S.state.spec;
+    if (res.recommendation) S.recommendation = res.recommendation;
+    if (res.matrix) { S.matrix = res.matrix; S.fresh = res.fresh; }
+    $('uploadNote').innerHTML = '';
+    renderIntake(); renderTarget(); renderRecommendation(); renderLayers(); renderAnalysis();
+    toast('已识别 ' + (res.added || 0) + ' 个文件，自动接入：' + ((res.intake.adapter || {}).label || ''));
+  } catch (err) {
+    $('uploadNote').innerHTML = '<div class="hint warn">' + esc(err.message || err) + '</div>';
+    toast(err.message || '上传失败', true);
+  } finally {
+    UPLOADING = false;
+  }
+}
+
+$('fileFolder').addEventListener('change', e => {
+  const list = [...e.target.files].map(f => ({path: f.webkitRelativePath || f.name, file: f}));
+  e.target.value = '';
+  handleUpload(list);
+});
+$('fileZip').addEventListener('change', e => {
+  const list = [...e.target.files].map(f => ({path: f.name, file: f}));
+  e.target.value = '';
+  handleUpload(list);
+});
+(function bindDrop() {
+  const dz = $('dropZone');
+  ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => {
+    e.preventDefault(); e.stopPropagation(); dz.classList.add('over');
+  }));
+  ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => {
+    e.preventDefault(); e.stopPropagation(); dz.classList.remove('over');
+  }));
+  dz.addEventListener('drop', async e => {
+    const items = e.dataTransfer && e.dataTransfer.items;
+    const out = [];
+    if (items && items.length && items[0].webkitGetAsEntry) {
+      for (const it of items) {
+        const ent = it.webkitGetAsEntry && it.webkitGetAsEntry();
+        if (ent) await walkEntry(ent, '', out);
+      }
+    } else if (e.dataTransfer && e.dataTransfer.files) {
+      for (const f of e.dataTransfer.files) out.push({path: f.name, file: f});
+    }
+    handleUpload(out);
+  });
+})();
 
 async function analyzeAll() {
   const btn = $('anBtn');
@@ -1037,8 +1507,11 @@ async function analyzeAll() {
     const res = await api('/api/analyze', {});
     if (res.error) { toast(res.error, true); return; }
     S.state = res.state;
+    S.spec = res.spec || S.state.spec;
+    S.chat = res.chat || S.state.chat || [];
+    if (res.recommendation) S.recommendation = res.recommendation;
     if (res.matrix) { S.matrix = res.matrix; S.fresh = res.fresh; }
-    renderAnalysis();
+    renderAnalysis(); renderSpec(); renderRecommendation(); renderLayers();
     if (res.warning) toast(res.warning);
     else toast(res.note || '拆解完成');
   } finally {
@@ -1074,6 +1547,7 @@ async function genCases(replace) {
     const res = await api('/api/generate', {n: parseInt($('count').value, 10), replace: !!replace});
     if (res.error) { toast(res.error, true); return; }
     S.state = res.state;
+    if (res.recommendation) S.recommendation = res.recommendation;
     if (res.matrix) { S.matrix = res.matrix; S.fresh = res.fresh; }
     P = {running: false, done: 0, total: 0, rows: [], summary: null, error: null, elapsed: 0};
     renderAnalysis();
@@ -1208,14 +1682,25 @@ async function saveSettings(test) {
 });
 $('q').addEventListener('input', e => { Q = e.target.value.trim(); if (VIEW === 'cases') renderCases(); });
 document.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runEval(); }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    if (document.activeElement && document.activeElement.id === 'chatInput') sendChat();
+    else runEval();
+  }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'g') { e.preventDefault(); setView('cases'); genCases(false); }
   if (e.key === 'Escape') closeDrawer();
 });
 
 function renderAll() {
-  $('req').value = S.state.requirement || '';
+  S.spec = S.spec || (S.state && S.state.spec) || null;
+  S.chat = S.chat || (S.state && S.state.chat) || [];
+  S.intake = S.intake || (S.state && S.state.intake) || null;
+  S.recommendation = S.recommendation || (S.state && S.state.recommendation) || null;
   renderModel(S.llm || {ok: false, note: '还没配置'});
+  renderIntake();
+  renderChat();
+  renderSpec();
+  renderRecommendation();
   renderLayers();
   renderTarget();
   renderAnalysis();
