@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 from core import generate, grade, runner, store  # noqa: E402
-from core import llm  # noqa: E402
+from core import analyze, llm  # noqa: E402
 
 HOST = os.environ.get("EVALSPEC_HOST", "127.0.0.1")
 PORT = int(os.environ.get("EVALSPEC_PORT", "8765"))
@@ -28,6 +28,12 @@ RUN = {"running": False, "done": 0, "total": 0, "rows": [], "summary": None,
        "error": None, "started_at": None, "elapsed": 0,
        "concurrency": 1, "active": []}
 LOCK = threading.Lock()
+
+
+def _payload(st):
+    """接口统一返回体：状态 + 模型状态 + 覆盖矩阵 + 拆解是否保鲜。"""
+    return {"state": st, "llm": llm.status(),
+            "matrix": analyze.matrix(st), "fresh": analyze.is_fresh(st)}
 
 
 def _run_one(target, case, use_judge):
@@ -93,7 +99,7 @@ def _run_all(state, use_judge, concurrency=1):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "EvalSpec/0.5"
+    server_version = "EvalSpec/0.7"
 
     def log_message(self, fmt, *args):  # 静默，避免刷屏
         pass
@@ -129,8 +135,7 @@ class Handler(BaseHTTPRequestHandler):
             html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
             return self._send(200, html, "text/html; charset=utf-8")
         if path == "/api/state":
-            st = store.load()
-            return self._send(200, {"state": st, "llm": llm.status()})
+            return self._send(200, _payload(store.load()))
         if path == "/api/settings":
             return self._send(200, {"llm": llm.status()})
         if path == "/api/progress":
@@ -154,6 +159,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._config(body)
             if path == "/api/settings":
                 return self._settings(body)
+            if path == "/api/analyze":
+                return self._analyze(body)
             if path == "/api/generate":
                 return self._generate(body)
             if path == "/api/case":
@@ -166,7 +173,9 @@ class Handler(BaseHTTPRequestHandler):
                     RUN.update({"running": False, "done": 0, "total": 0, "rows": [],
                                 "summary": None, "error": None, "started_at": None,
                                 "elapsed": 0, "active": []})
-                return self._send(200, {"ok": True})
+                out = _payload(store.load())
+                out["ok"] = True
+                return self._send(200, out)
         except Exception as e:  # noqa: BLE001
             traceback.print_exc()
             return self._send(500, {"error": "%s: %s" % (type(e).__name__, e)})
@@ -205,24 +214,61 @@ class Handler(BaseHTTPRequestHandler):
             p = store.save_code(code)
             st["target"].update({"type": "python", "spec": p})
         store.save(st)
-        return self._send(200, {"ok": True, "state": st})
+        out = _payload(st)
+        out["ok"] = True
+        return self._send(200, out)
+
+    def _analyze(self, body):
+        st = store.load()
+        if "requirement" in body:
+            st["requirement"] = body["requirement"]
+        if "target" in body:
+            st["target"].update(body["target"])
+        res = analyze.analyze(st.get("requirement", ""), st.get("target") or {})
+        st["product"] = res["product"]
+        st["flow"] = res["flow"]
+        store.save(st)
+        out = _payload(st)
+        out.update({"ok": True, "warning": res["warning"],
+                    "note": "已拆出 %d 个功能点、%d 个流程步骤"
+                            % (len(res["product"]["funcs"]), len(res["flow"]["steps"]))})
+        return self._send(200, out)
 
     def _generate(self, body):
         st = store.load()
         n = int(body.get("n") or 8)
-        cases, warning = generate.generate(st.get("requirement", ""),
-                                           st.get("layers", []),
-                                           st.get("target", {}), n=n)
-        # 默认追加；replace=1 时清空旧用例重新编号
-        existing = [] if body.get("replace") else st.get("cases", [])
+        focus = body.get("focus") if isinstance(body.get("focus"), dict) else None
+        if focus is not None:
+            focus = {"func": str(focus.get("func") or ""), "step": str(focus.get("step") or ""),
+                     "kind": str(focus.get("kind") or "")}
+            if focus["kind"] not in analyze.LAYER_ORDER:
+                focus = None
+            elif focus["kind"] not in st.get("layers", []):
+                st["layers"] = list(st.get("layers", [])) + [focus["kind"]]
+        note = ""
+        if not analyze.is_fresh(st):
+            res = analyze.analyze(st.get("requirement", ""), st.get("target") or {})
+            st["product"] = res["product"]
+            st["flow"] = res["flow"]
+            note = ("生成前先拆解了需求与代码：%d 个功能点、%d 个流程步骤"
+                    % (len(res["product"]["funcs"]), len(res["flow"]["steps"])))
+            if res.get("warning"):
+                note += "（%s）" % res["warning"]
+        cases, warning = generate.generate(st.get("requirement", ""), st.get("layers", []),
+                                           st.get("target") or {}, n=n,
+                                           product=st.get("product"), flow=st.get("flow"),
+                                           focus=focus)
+        replace = bool(body.get("replace")) and not focus
+        existing = [] if replace else st.get("cases", [])
         start = len(existing)
         for i, c in enumerate(cases):
             c["id"] = "case-%04d" % (start + i + 1)
         st["cases"] = existing + cases
         st["last_run"] = None
         store.save(st)
-        return self._send(200, {"ok": True, "added": len(cases),
-                                "warning": warning, "state": st})
+        out = _payload(st)
+        out.update({"ok": True, "added": len(cases), "warning": warning, "note": note})
+        return self._send(200, out)
 
     def _case(self, body):
         st = store.load()
@@ -233,6 +279,7 @@ class Handler(BaseHTTPRequestHandler):
                           "title": "新用例", "difficulty": 2,
                           "input": "", "expected": {"key_facts": [], "must_not": [],
                                                     "regex": []},
+                          "covers": {"func": "", "step": ""},
                           "notes": "", "enabled": True, "source": "manual",
                           "judged": None})
         elif body.get("action") == "delete":
@@ -246,10 +293,15 @@ class Handler(BaseHTTPRequestHandler):
                     for k in allowed:
                         if k in patch:
                             c[k] = patch[k]
+                    if "covers" in patch and isinstance(patch["covers"], dict):
+                        c["covers"] = {"func": str(patch["covers"].get("func") or ""),
+                                       "step": str(patch["covers"].get("step") or "")}
                     break
         st["cases"] = cases
         store.save(st)
-        return self._send(200, {"ok": True, "state": st})
+        out = _payload(st)
+        out["ok"] = True
+        return self._send(200, out)
 
     def _run(self, body):
         with LOCK:
