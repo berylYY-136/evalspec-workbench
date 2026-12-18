@@ -1,0 +1,48 @@
+name: sync-v05
+
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-v05.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download files
+        run: |
+          mkdir -p core web examples
+          curl -fsSL --retry 3 --retry-delay 5 -o app.py "https://aka.doubaocdn.com/s/G4TGtUb1Cz"
+          curl -fsSL --retry 3 --retry-delay 5 -o README.md "https://aka.doubaocdn.com/s/DiJ5ou3ay0"
+          curl -fsSL --retry 3 --retry-delay 5 -o core/runner.py "https://aka.doubaocdn.com/s/Cmrke6xyLL"
+          curl -fsSL --retry 3 --retry-delay 5 -o core/store.py "https://aka.doubaocdn.com/s/rABMiYRuC6"
+          curl -fsSL --retry 3 --retry-delay 5 -o web/index.html "https://aka.doubaocdn.com/s/y3pLmAIePk"
+          curl -fsSL --retry 3 --retry-delay 5 -o examples/ego_demo.mjs "https://aka.doubaocdn.com/s/wHvse8xSm4"
+          python3 - <<'PY'
+          import pathlib
+          want = {
+              "app.py": 12331,
+              "README.md": 13886,
+              "core/runner.py": 8706,
+              "core/store.py": 1577,
+              "web/index.html": 44051,
+              "examples/ego_demo.mjs": 907,
+          }
+          for p, n in want.items():
+              d = pathlib.Path(p).read_bytes()
+              assert len(d) == n, (p, len(d), n)
+              print("ok", p, len(d))
+          PY
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app.py README.md core/runner.py core/store.py web/index.html examples/ego_demo.mjs
+          git commit -m "v0.5: 接入 ego(lite) 与并发跑批，README 改用仓库内截图" || true
+          git push origin main
