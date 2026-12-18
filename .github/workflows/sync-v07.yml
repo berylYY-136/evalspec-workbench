@@ -1,0 +1,30 @@
+name: sync-v07
+
+on:
+  push:
+    paths:
+      - .github/workflows/sync-v07.yml
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    if: "!contains(github.event.head_commit.message, '清理临时同步工作流')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download README and web/index.html
+        run: |
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/9wKsNxVF9X" -o README.md
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/uzSXzPzaiO" -o web/index.html
+
+t
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md web/index.html
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "v0.7: 前端拆成三页，README 同步更新"
+          git push
