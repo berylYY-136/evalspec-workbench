@@ -1,0 +1,32 @@
+name: sync-v08
+
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-v08.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download bundle
+        run: |
+          curl -fsSL --retry 5 --retry-delay 5 -o /tmp/evalspec-v08.zip "https://aka.doubaocdn.com/s/0AnyLNVIXQ"
+          python3 -c "import zipfile; z=zipfile.ZipFile('/tmp/evalspec-v08.zip'); assert z.testzip() is None; print(len(z.namelist()), 'files')"
+          unzip -o /tmp/evalspec-v08.zip -d .
+      - name: Clean old assets
+        run: |
+          git rm -f docs/screenshot-v07.png docs/screenshot-result-v07.png 2>/dev/null || true
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat: EvalSpec v0.8 拖入识别、对话规格卡与自动评测方案" || true
+          git push origin main
