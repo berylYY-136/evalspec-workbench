@@ -1,16 +1,13 @@
-# 运行时数据：密钥与本机生成物不入库
-workspace/settings.json
-workspace/target.py
-workspace/cases.jsonl
-
-# Python
 __pycache__/
 *.py[cod]
-.venv/
-venv/
-
-# 系统与编辑器
 .DS_Store
 Thumbs.db
-.idea/
-.vscode/
+
+# Local runtime data and secrets
+workspace/project.json
+workspace/cases.jsonl
+workspace/settings.json
+workspace/target.py
+workspace/projects/
+workspace/*.tmp
+

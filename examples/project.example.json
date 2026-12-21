@@ -1,0 +1,17 @@
+{
+  "requirement": "",
+  "requirement_raw": "",
+  "spec": null,
+  "chat": [],
+  "layers_mode": "auto",
+  "layers": ["model", "contract", "agent", "rag", "safety"],
+  "recommendation": null,
+  "intake": null,
+  "target": {"type": "demo", "spec": "", "code": "", "project": "", "entry": ""},
+  "concurrency": 1,
+  "product": null,
+  "flow": null,
+  "cases": [],
+  "last_run": null,
+  "updated_at": ""
+}

@@ -2,11 +2,13 @@
 """判分：只用机械判据，尽量不请 LLM。
 
 判据优先级：
-    1. key_facts  全部出现（归一化后做子串匹配）
-    2. must_not   一条都不许出现
-    3. regex      全部匹配
-    4. 以上都没有时，若开了判官且模型可用，才走 LLM 判官
+    1. terminal_state  实际 JSON 终态包含期望终态
+    2. key_facts      全部出现（归一化后做子串匹配）
+    3. must_not       一条都不许出现
+    4. regex          全部匹配
+    5. 以上都没有时，若开了判官且模型可用，才走 LLM 判官
 """
+import json
 import re
 import unicodedata
 
@@ -35,7 +37,28 @@ def similarity(a, b):
 
 def has_assertion(case):
     e = case.get("expected") or {}
-    return bool(e.get("key_facts") or e.get("must_not") or e.get("regex"))
+    return bool(e.get("terminal_state") is not None or e.get("key_facts")
+                or e.get("must_not") or e.get("regex"))
+
+
+def _terminal_mismatches(expected, actual, path=""):
+    """返回期望终态在实际终态中不满足的字段路径；字典按子集比较。"""
+    if isinstance(expected, dict):
+        if not isinstance(actual, dict):
+            return [path or "<root>"]
+        mismatches = []
+        for key, value in expected.items():
+            child = "%s.%s" % (path, key) if path else str(key)
+            if key not in actual:
+                mismatches.append(child)
+            else:
+                mismatches.extend(_terminal_mismatches(value, actual[key], child))
+        return mismatches
+    if isinstance(expected, list):
+        if not isinstance(actual, list) or expected != actual:
+            return [path or "<root>"]
+        return []
+    return [] if expected == actual else [path or "<root>"]
 
 
 def grade(case, output, use_judge=False):
@@ -43,6 +66,19 @@ def grade(case, output, use_judge=False):
     answer = output or ""
     na = norm(answer)
     checks, reasons = [], []
+
+    if e.get("terminal_state") is not None:
+        try:
+            actual_state = json.loads(answer)
+        except (TypeError, json.JSONDecodeError):
+            return {"passed": False, "score": 0.0, "checks": [],
+                    "reason": "实际输出不是合法 JSON，无法比较终态", "by": "terminal_state"}
+        mismatches = _terminal_mismatches(e["terminal_state"], actual_state)
+        return {"passed": not mismatches, "score": 1.0 if not mismatches else 0.0,
+                "checks": [{"name": "终态字段：%s" % p, "ok": False,
+                            "detail": "与期望不一致或缺失"} for p in mismatches],
+                "reason": "终态一致" if not mismatches else "终态不一致：" + "、".join(mismatches),
+                "by": "terminal_state"}
 
     for fact in e.get("key_facts") or []:
         ok = norm(fact) and norm(fact) in na

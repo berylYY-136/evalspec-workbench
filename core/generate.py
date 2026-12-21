@@ -141,6 +141,8 @@ def normalize(raw, idx, layers, source, func_ids=None, step_ids=None, focus=None
     case = {
         "id": "gen-%04d" % idx,
         "kind": kind,
+        "status": raw.get("status") if raw.get("status") in ("draft", "verified", "frozen") else "draft",
+        "split": raw.get("split") if raw.get("split") in ("dev", "regression", "test", "redteam") else "dev",
         "title": str(raw.get("title") or ("用例 %d" % idx))[:90],
         "difficulty": min(3, max(1, diff)),
         "input": inp,

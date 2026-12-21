@@ -1130,6 +1130,10 @@ function caseHTML(c, i) {
     `<option value="${l.k}" ${c.kind === l.k ? 'selected' : ''}>${l.n}</option>`).join('');
   const diffs = [1, 2, 3].map(d =>
     `<option value="${d}" ${Number(c.difficulty) === d ? 'selected' : ''}>难度 ${d}</option>`).join('');
+  const statuses = [['draft', '草稿'], ['verified', '已核验'], ['frozen', '已冻结']].map(([v, n]) =>
+    `<option value="${v}" ${(c.status || 'draft') === v ? 'selected' : ''}>${n}</option>`).join('');
+  const splits = [['dev', '开发集'], ['regression', '回归集'], ['test', '测试集'], ['redteam', '红队集']].map(([v, n]) =>
+    `<option value="${v}" ${(c.split || 'dev') === v ? 'selected' : ''}>${n}</option>`).join('');
   const funcs = ((S.state.product || {}).funcs) || [];
   const steps = ((S.state.flow || {}).steps) || [];
   const funcOpts = '<option value="">不归属功能点</option>' + funcs.map(f =>
@@ -1143,6 +1147,8 @@ function caseHTML(c, i) {
       <input class="title" data-f="title" value="${esc(c.title)}" placeholder="这条在测什么">
       <select data-f="kind">${opts}</select>
       <select data-f="difficulty">${diffs}</select>
+      <select data-f="status" title="用例状态">${statuses}</select>
+      <select data-f="split" title="数据集分层">${splits}</select>
       <span class="cov-tag" data-role="cov" title="${esc(covLong(c))}">${esc(covShort(c))}</span>
       <span class="state" data-role="state">未跑</span>
       <button class="icon" data-act="del" title="删除">删除</button>
@@ -1244,7 +1250,8 @@ function queueSave(c) {
   clearTimeout(SAVES[c.id]);
   SAVES[c.id] = setTimeout(() => {
     api('/api/case', {id: c.id, patch: {
-      title: c.title, kind: c.kind, input: c.input, notes: c.notes,
+      title: c.title, kind: c.kind, status: c.status || 'draft', split: c.split || 'dev',
+      input: c.input, notes: c.notes,
       difficulty: c.difficulty, enabled: c.enabled, expected: c.expected,
       covers: c.covers || {func: '', step: ''}
     }}).then(res => {

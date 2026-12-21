@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""EvalSpec 本地应用：python app.py → 浏览器打开 http://127.0.0.1:8765
+"""EvalSpec 本地应用：python app.py → 浏览器打开 http://127.0.0.1:8766
 
 只用标准库，不需要装任何东西。
 """
@@ -22,7 +22,7 @@ from core import generate, grade, runner, store  # noqa: E402
 from core import analyze, llm, recommend, spec, intake  # noqa: E402
 
 HOST = os.environ.get("EVALSPEC_HOST", "127.0.0.1")
-PORT = int(os.environ.get("EVALSPEC_PORT", "8765"))
+PORT = int(os.environ.get("EVALSPEC_PORT", "8766"))
 
 RUN = {"running": False, "done": 0, "total": 0, "rows": [], "summary": None,
        "error": None, "started_at": None, "elapsed": 0,
@@ -104,10 +104,10 @@ def _run_all(state, use_judge, concurrency=1):
             RUN["active"] = []
             RUN["elapsed"] = int(time.time() - t0)
         # 跑批期间用户可能改了用例，重新读一次最新状态，只写结果，不覆盖用例
-        fresh = store.load()
-        fresh["last_run"] = {"at": time.strftime("%Y-%m-%d %H:%M:%S"),
-                             "summary": summary, "rows": result_rows}
-        store.save(fresh)
+        def commit_result(fresh):
+            fresh["last_run"] = {"at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                                 "summary": summary, "rows": result_rows}
+        store.update(commit_result)
     except Exception as e:  # noqa: BLE001
         with LOCK:
             RUN["running"] = False
@@ -116,7 +116,7 @@ def _run_all(state, use_judge, concurrency=1):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "EvalSpec/0.8"
+    server_version = "EvalSpec/0.9"
 
     def log_message(self, fmt, *args):  # 静默，避免刷屏
         pass
@@ -169,42 +169,43 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---------- POST ----------
     def do_POST(self):
-        path = urlparse(self.path).path
-        body = self._body()
-        try:
-            if path == "/api/config":
-                return self._config(body)
-            if path == "/api/settings":
-                return self._settings(body)
-            if path == "/api/upload":
-                return self._upload(body)
-            if path == "/api/intake/apply":
-                return self._intake_apply(body)
-            if path == "/api/spec/chat":
-                return self._spec_chat(body)
-            if path == "/api/spec":
-                return self._spec_update(body)
-            if path == "/api/analyze":
-                return self._analyze(body)
-            if path == "/api/generate":
-                return self._generate(body)
-            if path == "/api/case":
-                return self._case(body)
-            if path == "/api/run":
-                return self._run(body)
-            if path == "/api/reset":
-                store.save(store._default())
-                with LOCK:
-                    RUN.update({"running": False, "done": 0, "total": 0, "rows": [],
-                                "summary": None, "error": None, "started_at": None,
-                                "elapsed": 0, "active": []})
-                out = _payload(store.load())
-                out["ok"] = True
-                return self._send(200, out)
-        except Exception as e:  # noqa: BLE001
-            traceback.print_exc()
-            return self._send(500, {"error": "%s: %s" % (type(e).__name__, e)})
-        return self._send(404, {"error": "not found"})
+        with store.transaction():
+            path = urlparse(self.path).path
+            body = self._body()
+            try:
+                if path == "/api/config":
+                    return self._config(body)
+                if path == "/api/settings":
+                    return self._settings(body)
+                if path == "/api/upload":
+                    return self._upload(body)
+                if path == "/api/intake/apply":
+                    return self._intake_apply(body)
+                if path == "/api/spec/chat":
+                    return self._spec_chat(body)
+                if path == "/api/spec":
+                    return self._spec_update(body)
+                if path == "/api/analyze":
+                    return self._analyze(body)
+                if path == "/api/generate":
+                    return self._generate(body)
+                if path == "/api/case":
+                    return self._case(body)
+                if path == "/api/run":
+                    return self._run(body)
+                if path == "/api/reset":
+                    store.save(store._default())
+                    with LOCK:
+                        RUN.update({"running": False, "done": 0, "total": 0, "rows": [],
+                                    "summary": None, "error": None, "started_at": None,
+                                    "elapsed": 0, "active": []})
+                    out = _payload(store.load())
+                    out["ok"] = True
+                    return self._send(200, out)
+            except Exception as e:  # noqa: BLE001
+                traceback.print_exc()
+                return self._send(500, {"error": "%s: %s" % (type(e).__name__, e)})
+            return self._send(404, {"error": "not found"})
 
     def _settings(self, body):
         llm.save_settings(body)
@@ -426,6 +427,7 @@ class Handler(BaseHTTPRequestHandler):
         if body.get("action") == "new":
             cases.append({"id": "case-%04d" % (len(cases) + 1), "kind": st["layers"][0],
                           "title": "新用例", "difficulty": 2,
+                          "status": "draft", "split": "dev",
                           "input": "", "expected": {"key_facts": [], "must_not": [],
                                                     "regex": []},
                           "covers": {"func": "", "step": ""},
@@ -437,8 +439,8 @@ class Handler(BaseHTTPRequestHandler):
             patch = body.get("patch") or {}
             for c in cases:
                 if c.get("id") == cid:
-                    allowed = ("kind", "title", "input", "expected", "notes",
-                               "difficulty", "enabled")
+                    allowed = ("kind", "status", "split", "title", "input", "expected",
+                               "notes", "difficulty", "enabled")
                     for k in allowed:
                         if k in patch:
                             c[k] = patch[k]
