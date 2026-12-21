@@ -128,7 +128,7 @@ print(sys.argv[2] + json.dumps(payload, ensure_ascii=False))
     timeout = _timeout("EVALSPEC_PYTHON_TIMEOUT", 120)
     try:
         proc = subprocess.run(
-            [sys.executable, "-I", "-c", child, str(p), PYTHON_MARK],
+            [sys.executable, "-I", "-X", "utf8", "-c", child, str(p), PYTHON_MARK],
             input=json.dumps(case, ensure_ascii=False), capture_output=True,
             text=True, timeout=timeout, encoding="utf-8", errors="replace",
             env=_target_env(), cwd=str(p.parent), shell=False,
